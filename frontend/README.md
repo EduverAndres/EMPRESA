@@ -17,7 +17,7 @@ Otros comandos: `npm run build`, `npm run start` y `npm run lint`.
 | Variable | Para qué |
 |---|---|
 | `NVIDIA_API_KEY` | Asistente de chat (NVIDIA Nemotron). Se crea en https://build.nvidia.com |
-| `NVIDIA_MODEL` | Opcional. Modelo principal; por defecto `nvidia/nemotron-3-ultra-550b-a55b` |
+| `NVIDIA_MODEL` | Opcional. Modelo principal; por defecto `nvidia/nemotron-3.5-super-vl-120b-a12b` |
 | `NVIDIA_FALLBACK_MODEL` | Opcional. Respaldo si el principal tarda o falla; por defecto `nvidia/nemotron-3.5-lightning-30b-a3b` (`off` lo desactiva) |
 | `RESEND_API_KEY` | Correos del formulario y avisos de oportunidades que llegan por el chat |
 | `CONTACT_TO_EMAIL` | Destinatario de esos correos |
@@ -43,7 +43,7 @@ docs/
 
 ## Asistente
 
-`/api/chat` transmite la respuesta del modelo en streaming. Usa Nemotron Ultra como modelo principal y pasa a Nemotron Lightning si Ultra no empieza a responder en 15 s. El asistente actúa como consultor y, cuando entiende la necesidad, ofrece una llamada y pide los datos de forma explícita. Si el visitante escribe su teléfono o su correo, el equipo recibe la conversación por email.
+`/api/chat` transmite la respuesta del modelo en streaming. Usa Nemotron Super como modelo principal (primera palabra en ~0,8 s); si no ha empezado a escribir en 2,5 s o falla, lanza Nemotron Lightning en paralelo y responde con el primero que escriba. Ultra se descartó para el chat en vivo: en pruebas tardó de 12 a más de 60 s en empezar. El asistente actúa como consultor y, cuando entiende la necesidad, ofrece una llamada y pide los datos de forma explícita. Si el visitante escribe su teléfono o su correo, el equipo recibe la conversación por email.
 
 ## Diseño
 

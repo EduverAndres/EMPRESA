@@ -13,7 +13,7 @@ interface Message {
 
 const GREETING: Message = {
   role: "model",
-  text: `Hola, soy el consultor virtual de ${siteConfig.name}. Te ayudo con software a medida, datos, BI e inteligencia artificial. ¿Qué te gustaría resolver en tu negocio?`,
+  text: `¡Hola! Soy el asistente de ${siteConfig.name}. Cuéntame un poco de tu negocio: ¿qué es eso que hoy te quita más tiempo o que te gustaría resolver?`,
 };
 
 // Arrancar con la caja de texto vacía deja al visitante sin saber qué preguntar.
@@ -173,11 +173,10 @@ export default function ChatWidget() {
 
       const controller = new AbortController();
       abortRef.current = controller;
-      // Si el modelo no responde en 30 s, se corta en vez de dejar el
-      // indicador "escribiendo" girando indefinidamente.
-      // Nemotron Ultra puede tardar 20-40 s en una respuesta completa; el
-      // servidor corta a los 55 s, así que el cliente espera un poco más.
-      const timeout = setTimeout(() => controller.abort(), 60_000);
+      // Lo normal es que la primera palabra llegue en ~1 s. Este límite solo
+      // evita dejar el indicador "escribiendo" girando indefinidamente; el
+      // servidor corta a los 45 s, así que el cliente espera un poco más.
+      const timeout = setTimeout(() => controller.abort(), 50_000);
 
       if (finStreamRef.current) clearTimeout(finStreamRef.current);
       delaysRef.current = [];

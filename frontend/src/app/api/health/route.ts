@@ -48,7 +48,7 @@ export async function GET() {
       entorno: process.env.VERCEL_ENV || process.env.NODE_ENV || "desconocido",
       asistenteIA: {
         configurado: nvidia.length > 0,
-        modelo: process.env.NVIDIA_MODEL || "nvidia/nemotron-3-ultra-550b-a55b",
+        modelo: process.env.NVIDIA_MODEL || "nvidia/nemotron-3.5-super-vl-120b-a12b",
         respaldo: process.env.NVIDIA_FALLBACK_MODEL || "nvidia/nemotron-3.5-lightning-30b-a3b",
       },
       correo: {
