@@ -1,15 +1,7 @@
 import Reveal from "./Reveal";
+import { mision, vision } from "@/lib/nosotros";
 
-const blocks = [
-  {
-    title: "Misión",
-    text: "Ayudar a negocios y personas a convertir sus ideas en software sólido, escalable y hecho a medida, acompañándolos de cerca en cada etapa con procesos claros, comunicación honesta y atención al detalle desde el primer día.",
-  },
-  {
-    title: "Visión",
-    text: "Convertirnos en un estudio de desarrollo de referencia, reconocido por la calidad de nuestro trabajo, la innovación constante y las relaciones de confianza que construimos con cada cliente que crece junto a nosotros.",
-  },
-];
+const blocks = [mision, vision].map((b) => ({ title: b.titulo, text: b.texto }));
 
 /**
  * Misión y visión: dos columnas separadas por la retícula, sin tarjetas. El

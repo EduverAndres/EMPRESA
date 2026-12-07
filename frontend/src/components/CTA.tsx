@@ -19,6 +19,12 @@ const canales = [
   },
 ];
 
+const pasos = [
+  "Te respondemos por el medio que elegiste.",
+  "Agendamos una primera reunión sin costo, de 15 a 30 minutos.",
+  "Si encaja, te enviamos una propuesta con alcance y valor por escrito.",
+];
+
 /**
  * Cierre de la página: dos columnas reales sobre la retícula, 5/7.
  *
@@ -37,9 +43,19 @@ export default function CTA() {
               <span className="ranura block">¿Tienes un proyecto en mente?</span>
             </h2>
             <p className="mt-7 max-w-[38ch] text-entrada text-fg-muted">
-              Cada proyecto recibe atención cercana y dedicada, de principio a
-              fin. Cuéntanos tu idea y hablemos de cómo hacerla realidad.
+              Cuéntanos tu idea, aunque todavía esté a medias. Esto es lo que
+              pasa después de escribirnos:
             </p>
+
+            {/* Qué pasa después de escribir: es una secuencia real. */}
+            <ol className="mt-10 grid gap-px overflow-hidden rounded-sm bg-line ring-1 ring-line">
+              {pasos.map((paso, i) => (
+                <li key={paso} className="flex items-baseline gap-4 bg-paper px-5 py-4">
+                  <span className="font-display text-lg text-signal tabular-nums">{i + 1}</span>
+                  <span className="text-pretty text-fg">{paso}</span>
+                </li>
+              ))}
+            </ol>
 
             <div className="mt-12 border-t border-line-strong">
               {canales.map((canal) => (

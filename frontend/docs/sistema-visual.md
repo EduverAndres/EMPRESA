@@ -55,8 +55,14 @@ Todo respeta `prefers-reduced-motion`.
 
 ## Ritmo de la home
 
-`Hero` (con recorrido) → `Pillars` → `Services` → `Producto` (en tinta) → `Process` (rail a sangre) → `TechStack` (matriz) → `CTA` → `Footer` (en tinta).
+`Hero` (con recorrido) → `ParaQuien` (tres perfiles) → `Pillars` → `Services` → `Producto` (en tinta) → `Diferencia` (tabla) → `Process` (rail a sangre) → `TechStack` (matriz de capacidades) → `Nosotros` (fundador, misión y visión) → `Condiciones` (lámina) → `Preguntas` (acordeón) → `CTA` (con los pasos tras escribir) → `Footer` (en tinta).
+
+Cada bloque de confianza usa un recurso distinto para que la página no repita la misma rejilla de celdas: tabla con una línea de señal que se traza (`.linea-y`), lámina con marcas de registro (solo para zonas de acuerdo: condiciones y formulario) y `<details>` nativo que se despliega con `::details-content`.
+
+Los textos de misión, visión, principios y preguntas viven en `src/lib/nosotros.ts` y `src/lib/preguntas.ts`. Las condiciones publicadas (primera reunión gratis de 15 a 30 minutos, precio por cotización, código y soporte definidos en cada contrato) son las únicas confirmadas por el fundador; el asistente usa las mismas en `src/lib/chat-context.ts`.
 
 ## Reglas de contenido
 
 El copy se rige por `.claude/skills/nexus-marca/SKILL.md`. En particular, de Cerquita y Finca y Raíz solo se describen funciones: no se copian sus cifras ni sus testimonios, porque desde aquí no se pueden verificar.
+
+No se publica una lista cerrada de tecnologías: `TechStack` describe capacidades por área y el stack lo elige cada proyecto.

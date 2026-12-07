@@ -2,19 +2,22 @@ import Reveal from "./Reveal";
 import SectionHeading from "./SectionHeading";
 
 /**
- * Solo tecnologías verificables en este repositorio (`package.json`, la
- * configuración y las rutas de API), cada una con el papel que cumple aquí.
- * Nada aspiracional: si no se usa en este sitio, no aparece.
+ * Capacidades por área, no una lista de herramientas.
+ *
+ * Decisión del fundador: el sitio no publica una lista cerrada de
+ * tecnologías, porque cualquier lista se lee como «esto es todo lo que
+ * sabemos usar». Se describe qué se construye en cada área; la herramienta
+ * se elige en cada proyecto.
  */
 const stack = [
-  { nombre: "Next.js", papel: "Páginas, rutas de API y metadatos" },
-  { nombre: "React", papel: "Interfaz construida por componentes" },
-  { nombre: "TypeScript", papel: "Tipado de todo el código" },
-  { nombre: "Tailwind CSS", papel: "Sistema de estilos y diseño" },
-  { nombre: "Node.js", papel: "Servidor de las rutas de API" },
-  { nombre: "Vercel", papel: "Despliegue y alojamiento" },
-  { nombre: "Resend", papel: "Correos del formulario de contacto" },
-  { nombre: "NVIDIA Nemotron", papel: "Modelo del asistente de chat" },
+  { nombre: "Aplicaciones web", papel: "Sitios, plataformas y paneles internos, del frontend al servidor" },
+  { nombre: "Aplicaciones móviles", papel: "iOS y Android, nativas o multiplataforma según el caso" },
+  { nombre: "Backend e integraciones", papel: "APIs, pagos y conexión entre los sistemas que ya usas" },
+  { nombre: "Datos y analítica", papel: "Modelado, limpieza y tableros con tus indicadores" },
+  { nombre: "Inteligencia artificial", papel: "Asistentes y modelos de lenguaje conectados a tu operación" },
+  { nombre: "Bases de datos", papel: "Diseño, migración y optimización, relacionales o no" },
+  { nombre: "Nube y despliegue", papel: "Infraestructura, despliegue continuo y monitoreo" },
+  { nombre: "Automatización", papel: "Tareas repetitivas convertidas en flujos que corren solos" },
 ];
 
 /**
@@ -29,8 +32,8 @@ export default function TechStack() {
         <SectionHeading
           size="apoyo"
           kicker="Capacidades"
-          title="Elegimos la herramienta correcta, no la única que sabemos usar"
-          description="Con estas está hecho este mismo sitio."
+          title="La tecnología la elige tu proyecto"
+          description="Trabajamos en todas las capas de un producto, sin atarnos a un lenguaje, un framework ni un proveedor. Elegimos según lo que necesitas, lo que ya tienes y lo que tu equipo podrá mantener."
         />
 
         <Reveal delay={80} className="mt-14 sm:mt-20 lg:ml-[calc(25%+0.5rem)]">
