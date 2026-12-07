@@ -36,10 +36,14 @@ export async function POST(request: Request) {
   const phone = field(body.phone, MAX_LEN.phone);
   const message = field(body.message, MAX_LEN.message);
   // Trampa para bots: una persona nunca ve este campo oculto.
-  const honeypot = field(body.company, 100);
+  const honeypot = field(body.nx_verif, 100);
 
   // Se responde "ok" a propósito: si el bot recibiera un error, reintentaría.
-  if (honeypot) return NextResponse.json({ ok: true });
+  // Se deja rastro en los logs para que un descarte nunca pase inadvertido.
+  if (honeypot) {
+    console.warn(`[contact] Descartado por la trampa antispam (de "${name}" <${email}>).`);
+    return NextResponse.json({ ok: true });
+  }
 
   if (!name || !email || !phone) {
     return NextResponse.json(
