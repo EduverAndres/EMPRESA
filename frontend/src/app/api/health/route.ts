@@ -17,7 +17,7 @@ export const dynamic = "force-dynamic";
  * Solo devuelve booleanos y longitudes: nunca el valor de una clave.
  */
 export async function GET() {
-  const gemini = process.env.GEMINI_API_KEY?.trim() ?? "";
+  const nvidia = process.env.NVIDIA_API_KEY?.trim() ?? "";
   const resend = process.env.RESEND_API_KEY?.trim() ?? "";
   const from = process.env.CONTACT_FROM_EMAIL?.trim() ?? "";
   const to = process.env.CONTACT_TO_EMAIL?.trim() || siteConfig.email;
@@ -26,9 +26,9 @@ export async function GET() {
 
   const problemas: string[] = [];
 
-  if (!gemini) {
+  if (!nvidia) {
     problemas.push(
-      "Falta GEMINI_API_KEY: el asistente de IA responderá con un error. Créala en https://aistudio.google.com/apikey y cárgala en Vercel."
+      "Falta NVIDIA_API_KEY: el asistente de IA responderá con un error. Créala en https://build.nvidia.com y cárgala en Vercel."
     );
   }
 
@@ -47,8 +47,9 @@ export async function GET() {
       ok: problemas.length === 0,
       entorno: process.env.VERCEL_ENV || process.env.NODE_ENV || "desconocido",
       asistenteIA: {
-        configurado: gemini.length > 0,
-        modelo: process.env.GEMINI_MODEL || "gemini-2.5-flash",
+        configurado: nvidia.length > 0,
+        modelo: process.env.NVIDIA_MODEL || "nvidia/nemotron-3-ultra-550b-a55b",
+        respaldo: process.env.NVIDIA_FALLBACK_MODEL || "nvidia/nemotron-3.5-lightning-30b-a3b",
       },
       correo: {
         configurado: resend.length > 0,

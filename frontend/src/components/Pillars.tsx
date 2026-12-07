@@ -1,66 +1,88 @@
+import Link from "next/link";
+import { ArrowUpRight } from "lucide-react";
 import Reveal from "./Reveal";
-import SpotlightCard from "./SpotlightCard";
 import SectionHeading from "./SectionHeading";
-import BrowserIcon3D from "./icons3d/BrowserIcon3D";
-import BarChartIcon3D from "./icons3d/BarChartIcon3D";
+import Visor from "./Visor";
+import ParticleField from "./ParticleField";
+import { services } from "@/lib/services";
+import type { ShapeName } from "@/lib/particles/shapes";
+
+const disciplinas: {
+  title: string;
+  text: string;
+  shape: ShapeName;
+  slugs: string[];
+}[] = [
+  {
+    title: "Desarrollo de software",
+    text: "Construimos productos digitales a medida (sitios, aplicaciones móviles y sistemas internos) eligiendo la arquitectura y el stack correctos para cada proyecto.",
+    shape: "plano",
+    slugs: ["desarrollo-web", "aplicaciones-moviles", "software-a-medida"],
+  },
+  {
+    title: "Ciencia de datos",
+    text: "Convertimos datos dispersos en modelos, predicciones y dashboards que tu equipo realmente usa para tomar decisiones, no solo reportes que nadie vuelve a abrir.",
+    shape: "columnas",
+    slugs: ["ciencia-de-datos", "inteligencia-artificial", "bases-de-datos"],
+  },
+];
 
 /**
- * Primera sección que rompe el centrado del hero.
+ * Las dos disciplinas, cada una con su figura y los servicios que agrupa.
  *
- * El encabezado se ancla a la izquierda y se queda pegado arriba mientras las
- * dos disciplinas pasan por delante. Las tarjetas no están a la misma altura a
- * propósito: el desfase vertical es lo que las separa, en lugar de un borde o
- * una línea divisoria.
+ * La segunda columna arranca más abajo que la primera: el desfase separa los
+ * dos bloques sin dibujar una caja alrededor de cada uno.
  */
 export default function Pillars() {
   return (
-    <section className="relative px-5 pt-24 pb-16 sm:px-8 sm:pt-40 sm:pb-24">
-      <div className="mx-auto grid max-w-6xl gap-x-12 lg:grid-cols-12">
-        <div className="lg:col-span-5">
-          <div className="lg:sticky lg:top-32">
-            <SectionHeading
-              align="left"
-              kicker="Lo que hacemos"
-              title="Dos disciplinas, un mismo equipo"
-              description="No separamos el desarrollo de software del análisis de datos — se combinan en cada proyecto que lo necesita."
-            />
-          </div>
-        </div>
+    <section className="relative pt-28 pb-20 sm:pt-40 sm:pb-28">
+      <div className="contenedor">
+        <SectionHeading
+          kicker="Lo que hacemos"
+          title="Dos disciplinas, un mismo equipo"
+          description="No separamos el desarrollo de software del análisis de datos: se combinan en cada proyecto que lo necesita."
+        />
 
-        <div className="mt-12 lg:col-span-6 lg:col-start-7 lg:mt-0">
-          <Reveal delay={60}>
-            <SpotlightCard>
-              <div className="flex h-24 items-center justify-center">
-                <BrowserIcon3D size={104} />
-              </div>
-              <h3 className="font-display mt-6 text-titulo-card font-semibold text-white">
-                Desarrollo de software
-              </h3>
-              <p className="mt-4 leading-relaxed text-fg-muted">
-                Construimos productos digitales a medida — sitios, aplicaciones
-                móviles y sistemas internos — eligiendo la arquitectura y el
-                stack correctos para cada proyecto.
-              </p>
-            </SpotlightCard>
-          </Reveal>
+        <div className="mt-16 grid gap-16 sm:mt-24 lg:grid-cols-12 lg:gap-8">
+          {disciplinas.map((d, i) => (
+            <Reveal
+              key={d.title}
+              delay={i * 120}
+              as="article"
+              className={`lg:col-span-6 ${i === 1 ? "lg:mt-40" : ""}`}
+            >
+              <Visor className="aspect-[5/4]">
+                <ParticleField from="caos" to={d.shape} mode="reveal" count={1800} scale={0.82} />
+              </Visor>
 
-          {/* El desfase sustituye al borde: dos bloques que no se alinean se
-              leen como dos cosas distintas sin dibujar la separación. */}
-          <Reveal delay={140} className="mt-8 lg:mt-24">
-            <SpotlightCard>
-              <div className="flex h-24 items-center justify-center">
-                <BarChartIcon3D size={104} />
-              </div>
-              <h3 className="font-display mt-6 text-titulo-card font-semibold text-white">
-                Ciencia de datos
+              <h3 className="font-display mt-8 text-titulo-card text-fg">
+                {d.title}
               </h3>
-              <p className="mt-4 leading-relaxed text-fg-muted">
-                Convertimos datos dispersos en modelos, predicciones y
-                dashboards que tu equipo realmente usa para tomar decisiones, no
-                solo reportes que nadie vuelve a abrir.
-              </p>
-            </SpotlightCard>
-          </Reveal>
+              <p className="mt-4 max-w-[46ch] text-pretty text-fg-muted">{d.text}</p>
+
+              <ul className="mt-8 border-t border-line-strong">
+                {d.slugs.map((slug) => {
+                  const s = services.find((x) => x.slug === slug);
+                  if (!s) return null;
+                  return (
+                    <li key={slug} className="border-b border-line">
+                      <Link
+                        href={`/servicios/${slug}`}
+                        className="group flex items-center justify-between gap-4 py-4 text-fg transition-colors hover:text-signal"
+                      >
+                        <span>{s.title}</span>
+                        <ArrowUpRight
+                          size={16}
+                          strokeWidth={1.5}
+                          className="flex-none text-fg-subtle transition-transform duration-500 ease-[var(--ease-out-expo)] group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-signal"
+                        />
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            </Reveal>
+          ))}
         </div>
       </div>
     </section>

@@ -1,4 +1,4 @@
-import { Mail, MessageCircle, Clock, Lock, ArrowUpRight } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import Reveal from "./Reveal";
 import SectionKicker from "./SectionKicker";
 import ContactForm from "./ContactForm";
@@ -6,14 +6,12 @@ import { siteConfig } from "@/lib/site-config";
 
 const canales = [
   {
-    icon: MessageCircle,
     label: "WhatsApp",
     value: siteConfig.whatsapp.display,
     href: siteConfig.whatsapp.href,
     externo: true,
   },
   {
-    icon: Mail,
     label: "Correo",
     value: siteConfig.email,
     href: `mailto:${siteConfig.email}`,
@@ -21,92 +19,83 @@ const canales = [
   },
 ];
 
+const pasos = [
+  "Te respondemos por el medio que elegiste.",
+  "Agendamos una primera reunión sin costo, de 15 a 30 minutos.",
+  "Si encaja, te enviamos una propuesta con alcance y valor por escrito.",
+];
+
 /**
- * Cierre de la página: dos columnas reales, 5/7.
+ * Cierre de la página: dos columnas reales sobre la retícula, 5/7.
  *
- * La caja exterior con borde desapareció. El formulario conserva la suya —
- * es la única de la página que la necesita, porque delimita una zona donde se
- * escribe. La separación entre las dos columnas la hace el espacio.
- *
- * Los canales de contacto se listan con una fila por canal separada por una
- * línea de un píxel, en vez de dos tarjetas con borde completo: al quedarse
- * la columna sin caja contenedora, dos rectángulos sueltos se leían como
- * restos del diseño anterior.
+ * El formulario vive sobre una lámina de
+ * papel levantada con marcas de registro, la única «caja» de la página,
+ * porque delimita una zona donde se escribe.
  */
 export default function CTA() {
   return (
-    <section
-      id="contacto"
-      className="relative overflow-hidden px-5 pt-28 pb-24 sm:px-8 sm:pt-48 sm:pb-40"
-    >
-      {/* A ancho completo de la sección, no del contenedor: ver `.halo-contacto`. */}
-      <div aria-hidden className="halo-contacto" />
+    <section id="contacto" className="relative pt-28 pb-28 sm:pt-44 sm:pb-40">
+      <div className="contenedor">
+        <div className="grid gap-16 lg:grid-cols-12 lg:gap-8">
+          <Reveal className="flex flex-col lg:col-span-5">
+            <SectionKicker className="mb-6">Hablemos</SectionKicker>
+            <h2 className="font-display text-titulo-seccion font-normal text-fg">
+              <span className="ranura block">¿Tienes un proyecto en mente?</span>
+            </h2>
+            <p className="mt-7 max-w-[38ch] text-entrada text-fg-muted">
+              Cuéntanos tu idea, aunque todavía esté a medias. Esto es lo que
+              pasa después de escribirnos:
+            </p>
 
-      <Reveal className="mx-auto max-w-6xl">
-        <div className="relative">
-          <div className="relative grid gap-12 lg:grid-cols-12 lg:gap-16">
-            <div className="flex flex-col lg:col-span-5">
-              <SectionKicker className="mb-4">Hablemos</SectionKicker>
-              <h2 className="font-display text-titulo-seccion font-semibold text-white">
-                ¿Tienes un proyecto en mente?
-              </h2>
-              <p className="mt-5 text-entrada text-fg-muted">
-                Cada proyecto recibe atención cercana y dedicada, de principio a
-                fin. Cuéntanos tu idea y hablemos de cómo hacerla realidad.
-              </p>
-
-              <div className="mt-10 border-y border-[var(--color-line)]">
-                {canales.map((canal, i) => (
-                  <a
-                    key={canal.label}
-                    href={canal.href}
-                    {...(canal.externo
-                      ? { target: "_blank", rel: "noopener noreferrer" }
-                      : {})}
-                    className={`group flex items-center gap-4 py-4 ${
-                      i > 0 ? "border-t border-[var(--color-line)]" : ""
-                    }`}
-                  >
-                    <span className="flex h-11 w-11 flex-none items-center justify-center rounded-full bg-brand-600/15 text-accent-400 transition-colors duration-300 group-hover:bg-brand-600/30">
-                      <canal.icon size={18} />
-                    </span>
-
-                    <span className="flex min-w-0 flex-col">
-                      <span className="text-kicker font-semibold text-fg-subtle">
-                        {canal.label}
-                      </span>
-                      <span className="mt-1 truncate text-sm font-medium text-white">
-                        {canal.value}
-                      </span>
-                    </span>
-
-                    <ArrowUpRight
-                      size={16}
-                      aria-hidden
-                      className="ml-auto flex-none text-fg-subtle transition-all duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-accent-400"
-                    />
-                  </a>
-                ))}
-              </div>
-
-              <ul className="mt-8 flex flex-col gap-3 text-sm text-fg-muted">
-                <li className="flex items-start gap-2.5">
-                  <Clock size={15} className="mt-0.5 flex-none text-accent-400" />
-                  Te respondemos por el medio que prefieras.
+            {/* Qué pasa después de escribir: es una secuencia real. */}
+            <ol className="mt-10 grid gap-px overflow-hidden rounded-sm bg-line ring-1 ring-line">
+              {pasos.map((paso, i) => (
+                <li key={paso} className="flex items-baseline gap-4 bg-paper px-5 py-4">
+                  <span className="font-display text-lg text-signal tabular-nums">{i + 1}</span>
+                  <span className="text-pretty text-fg">{paso}</span>
                 </li>
-                <li className="flex items-start gap-2.5">
-                  <Lock size={15} className="mt-0.5 flex-none text-accent-400" />
-                  Tus datos se usan solo para responderte. Nada más.
-                </li>
-              </ul>
+              ))}
+            </ol>
+
+            <div className="mt-12 border-t border-line-strong">
+              {canales.map((canal) => (
+                <a
+                  key={canal.label}
+                  href={canal.href}
+                  {...(canal.externo ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+                  className="group flex items-center gap-6 border-b border-line py-5"
+                >
+                  <span className="w-20 flex-none text-kicker text-fg-subtle">{canal.label}</span>
+                  <span className="min-w-0 truncate font-display text-lg text-fg transition-colors group-hover:text-signal sm:text-xl">
+                    {canal.value}
+                  </span>
+                  <ArrowUpRight
+                    size={18}
+                    strokeWidth={1.5}
+                    aria-hidden
+                    className="ml-auto flex-none text-fg-subtle transition-all duration-500 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-signal"
+                  />
+                </a>
+              ))}
             </div>
 
-            <div className="panel-contacto rounded-2xl p-6 shadow-[0_30px_80px_-45px_rgba(0,0,0,0.95)] sm:p-8 lg:col-span-7">
+            <p className="mt-8 text-sm text-fg-muted">
+              Te respondemos por el medio que prefieras. Tus datos se usan solo
+              para responderte.
+            </p>
+          </Reveal>
+
+          <Reveal delay={120} className="lg:col-span-6 lg:col-start-7">
+            <div className="relative rounded-sm bg-paper-raised p-6 ring-1 ring-line shadow-[0_40px_80px_-50px_rgba(14,15,18,0.45)] sm:p-10">
+              <span aria-hidden className="cruz -top-[5px] -left-[5px]" />
+              <span aria-hidden className="cruz -top-[5px] -right-[5px]" />
+              <span aria-hidden className="cruz -bottom-[5px] -left-[5px]" />
+              <span aria-hidden className="cruz -right-[5px] -bottom-[5px]" />
               <ContactForm />
             </div>
-          </div>
+          </Reveal>
         </div>
-      </Reveal>
+      </div>
     </section>
   );
 }

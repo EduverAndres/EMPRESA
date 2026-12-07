@@ -1,14 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, ArrowRight, Check } from "lucide-react";
+import { ArrowLeft, ArrowUpRight } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import CTA from "@/components/CTA";
 import Reveal from "@/components/Reveal";
-import ServiceIcon3D from "@/components/ServiceIcon3D";
+import Visor from "@/components/Visor";
+import ParticleField from "@/components/ParticleField";
 import SectionKicker from "@/components/SectionKicker";
-import { services, getServiceBySlug } from "@/lib/services";
+import { services, getServiceBySlug, shapeByIcon } from "@/lib/services";
 
 export function generateStaticParams() {
   return services.map((service) => ({ slug: service.slug }));
@@ -45,87 +46,99 @@ export default async function ServicePage({
     <>
       <Navbar />
       <main className="flex-1">
-        <section className="relative px-5 pt-32 pb-14 sm:px-8 sm:pt-40 sm:pb-16">
-          <div className="mx-auto max-w-5xl">
+        <section className="relative pt-28 pb-20 sm:pt-36 sm:pb-28">
+          <div className="contenedor">
             <Link
               href="/#servicios"
-              className="inline-flex items-center gap-2 text-sm font-medium text-fg-muted transition-colors hover:text-white"
+              className="group inline-flex items-center gap-2 text-sm text-fg-muted transition-colors hover:text-fg"
             >
-              <ArrowLeft size={15} />
-              Volver a servicios
+              <ArrowLeft size={15} strokeWidth={1.5} className="transition-transform duration-500 group-hover:-translate-x-0.5" />
+              <span className="enlace">Volver a servicios</span>
             </Link>
 
-            <div className="mt-8 flex flex-col items-center gap-6 text-center sm:mt-10">
-              <Reveal>
-                <div className="flex h-36 items-center justify-center sm:h-44">
-                  <ServiceIcon3D icon={service.icon} size={160} />
-                </div>
-              </Reveal>
-
-              <Reveal delay={80}>
-                <h1 className="font-display max-w-2xl text-titulo-seccion font-semibold text-white">
+            <div className="mt-10 grid items-center gap-12 lg:grid-cols-12 lg:gap-8">
+              <div className="lg:col-span-6">
+                <p className="animate-sube text-kicker font-medium text-fg-muted">Servicio</p>
+                <h1
+                  className="animate-sube font-display mt-5 text-titulo-seccion font-normal text-balance text-fg"
+                  style={{ "--d": "120ms" } as React.CSSProperties}
+                >
                   {service.title}
                 </h1>
-                <p className="mx-auto mt-4 max-w-xl text-balance leading-relaxed text-fg-muted sm:text-lg">
+                <p
+                  className="animate-sube mt-6 max-w-[42ch] text-pretty text-entrada text-fg-muted"
+                  style={{ "--d": "220ms" } as React.CSSProperties}
+                >
                   {service.short}
                 </p>
-              </Reveal>
+              </div>
+
+              <div className="lg:col-span-5 lg:col-start-8">
+                <Visor className="aspect-square">
+                  <ParticleField
+                    from="caos"
+                    to={shapeByIcon[service.icon]}
+                    mode="reveal"
+                    count={2200}
+                    scale={0.85}
+                    label={`Figura en partículas que representa: ${service.title}`}
+                  />
+                </Visor>
+              </div>
             </div>
           </div>
         </section>
 
-        <section className="relative px-5 pb-20 sm:px-8">
-          <div className="mx-auto grid max-w-5xl gap-8 md:grid-cols-[1.3fr_1fr]">
-            <Reveal className="space-y-5">
+        <section className="relative pb-24 sm:pb-32">
+          <div className="contenedor grid gap-12 lg:grid-cols-12 lg:gap-8">
+            <Reveal className="lg:col-span-3">
+              <SectionKicker>En qué consiste</SectionKicker>
+            </Reveal>
+            <Reveal delay={60} className="space-y-6 lg:col-span-5">
               {service.description.map((paragraph, i) => (
-                <p key={i} className="leading-relaxed text-fg-muted">
+                <p key={i} className="text-pretty text-lg leading-relaxed text-fg">
                   {paragraph}
                 </p>
               ))}
             </Reveal>
 
-            <Reveal delay={100}>
-              <div className="surface rounded-2xl p-6 sm:p-7">
-                <SectionKicker>Incluye</SectionKicker>
-                <ul className="mt-5 space-y-3.5">
-                  {service.features.map((feature) => (
-                    <li
-                      key={feature}
-                      className="flex items-start gap-2.5 text-sm leading-relaxed text-fg"
-                    >
-                      <span className="mt-0.5 flex h-5 w-5 flex-none items-center justify-center rounded-full bg-brand-600/20 text-accent-400">
-                        <Check size={12} />
-                      </span>
-                      {feature}
-                    </li>
-                  ))}
-                </ul>
-              </div>
+            <Reveal delay={120} className="lg:col-span-3 lg:col-start-10">
+              <p className="text-kicker font-medium text-fg-subtle">Incluye</p>
+              <ul className="mt-4 border-t border-line-strong">
+                {service.features.map((feature) => (
+                  <li key={feature} className="flex gap-3 border-b border-line py-3.5 text-sm leading-relaxed text-fg">
+                    <span aria-hidden className="mt-[0.5rem] size-1.5 flex-none rotate-45 bg-signal" />
+                    {feature}
+                  </li>
+                ))}
+              </ul>
             </Reveal>
           </div>
         </section>
 
-        <section className="relative px-5 pb-20 sm:px-8">
-          <div className="mx-auto max-w-5xl">
-            <Reveal>
-              <SectionKicker tone="muted" className="mb-5">
+        <section className="relative pb-8">
+          <div className="contenedor">
+            <Reveal className="grid gap-8 lg:grid-cols-12">
+              <SectionKicker tone="muted" className="lg:col-span-3">
                 Otros servicios
               </SectionKicker>
-              <div className="flex flex-wrap gap-2.5">
+              <ul className="grid border-t border-line-strong sm:grid-cols-2 lg:col-span-9">
                 {otherServices.map((s) => (
-                  <Link
-                    key={s.slug}
-                    href={`/servicios/${s.slug}`}
-                    className="surface group inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-sm text-fg-muted transition-colors hover:border-brand-500/40 hover:text-white"
-                  >
-                    {s.title}
-                    <ArrowRight
-                      size={13}
-                      className="transition-transform duration-300 group-hover:translate-x-0.5"
-                    />
-                  </Link>
+                  <li key={s.slug} className="border-b border-line sm:odd:border-r sm:odd:pr-6 sm:even:pl-6">
+                    <Link
+                      href={`/servicios/${s.slug}`}
+                      className="group flex items-center justify-between gap-4 py-4 font-display text-lg text-fg transition-colors hover:text-signal"
+                    >
+                      {s.title}
+                      <ArrowUpRight
+                        size={16}
+                        strokeWidth={1.5}
+                        className="flex-none text-fg-subtle transition-transform duration-500 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-signal"
+                      />
+                    </Link>
+                  </li>
                 ))}
-              </div>
+              </ul>
             </Reveal>
           </div>
         </section>

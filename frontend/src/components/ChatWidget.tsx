@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { MessageCircle, Send, X, Sparkles } from "lucide-react";
+import { MessageCircle, Send, X } from "lucide-react";
 import LogoMark from "./LogoMark";
 import { ABRIR_CHAT_EVENT } from "@/lib/chat-events";
 import { siteConfig } from "@/lib/site-config";
@@ -13,15 +13,15 @@ interface Message {
 
 const GREETING: Message = {
   role: "model",
-  text: `¡Hola! Soy el asistente de ${siteConfig.name}. Puedo contarte sobre nuestros servicios de software, datos e IA. ¿En qué te puedo ayudar?`,
+  text: `Hola, soy el consultor virtual de ${siteConfig.name}. Te ayudo con software a medida, datos, BI e inteligencia artificial. ¿Qué te gustaría resolver en tu negocio?`,
 };
 
 // Arrancar con la caja de texto vacía deja al visitante sin saber qué preguntar.
 // Estas tres cubren las dudas más habituales antes de contactar.
 const SUGGESTIONS = [
-  "¿Qué servicios ofrecen?",
-  "¿Cómo es su proceso de trabajo?",
-  "Necesito una app, ¿por dónde empiezo?",
+  "Llevo mi negocio en Excel y ya no me alcanza",
+  "Quiero un tablero con los indicadores de mi empresa",
+  "¿Cómo puedo usar IA en mi negocio?",
 ];
 
 /** Separación entre el inicio del desvanecido de una letra y el de la siguiente. */
@@ -175,7 +175,9 @@ export default function ChatWidget() {
       abortRef.current = controller;
       // Si el modelo no responde en 30 s, se corta en vez de dejar el
       // indicador "escribiendo" girando indefinidamente.
-      const timeout = setTimeout(() => controller.abort(), 30_000);
+      // Nemotron Ultra puede tardar 20-40 s en una respuesta completa; el
+      // servidor corta a los 55 s, así que el cliente espera un poco más.
+      const timeout = setTimeout(() => controller.abort(), 60_000);
 
       if (finStreamRef.current) clearTimeout(finStreamRef.current);
       delaysRef.current = [];
@@ -309,24 +311,24 @@ export default function ChatWidget() {
         <div
           role="dialog"
           aria-label={`Asistente de ${siteConfig.name}`}
-          className="surface-solid mb-4 flex h-[30rem] max-h-[calc(100svh-8rem)] w-[calc(100vw-2.5rem)] max-w-sm flex-col overflow-hidden rounded-2xl shadow-[0_24px_70px_-12px_rgba(0,0,0,0.75)] sm:w-[23rem]"
+          className="mb-4 flex h-[32rem] max-h-[calc(100svh-8rem)] w-[calc(100vw-2.5rem)] max-w-sm origin-bottom-right animate-sube flex-col overflow-hidden rounded-md bg-paper-raised ring-1 ring-line-strong shadow-[0_40px_90px_-30px_rgba(14,15,18,0.45)] sm:w-[24rem]"
         >
-          <header className="flex items-center gap-3 border-b border-[var(--color-line)] bg-white/[0.03] px-4 py-3">
-            <LogoMark size={32} uid="chat" className="flex-none" />
+          <header className="flex items-center gap-3 border-b border-line px-4 py-3.5">
+            <LogoMark size={30} className="flex-none text-fg" />
             <div className="min-w-0 flex-1">
-              <p className="font-display truncate text-sm font-semibold text-white">
-                Asistente {siteConfig.name}
+              <p className="font-display truncate text-base text-fg">
+                Consultor {siteConfig.name}
               </p>
               <p className="flex items-center gap-1.5 text-xs text-fg-subtle">
-                <span className="h-1.5 w-1.5 rounded-full bg-success-500" />
-                En línea · Impulsado por IA
+                <span className="size-1.5 rounded-full bg-success" />
+                En línea, responde con IA
               </p>
             </div>
             <button
               type="button"
               aria-label="Cerrar chat"
               onClick={() => setOpen(false)}
-              className="flex h-8 w-8 flex-none items-center justify-center rounded-full text-fg-subtle transition-colors hover:bg-white/10 hover:text-white"
+              className="flex size-8 flex-none items-center justify-center rounded text-fg-subtle transition-colors hover:bg-fg/5 hover:text-fg"
             >
               <X size={16} />
             </button>
@@ -345,10 +347,10 @@ export default function ChatWidget() {
                 className={`flex ${m.role === "user" ? "justify-end" : "justify-start"}`}
               >
                 <div
-                  className={`max-w-[86%] whitespace-pre-wrap rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed ${
+                  className={`max-w-[86%] whitespace-pre-wrap rounded-md px-3.5 py-2.5 text-sm leading-relaxed ${
                     m.role === "user"
-                      ? "rounded-br-md bg-brand-600 text-white"
-                      : "surface rounded-bl-md text-fg"
+                      ? "bg-fg text-paper-raised"
+                      : "bg-paper text-fg ring-1 ring-line"
                   }`}
                 >
                   {m.role === "model" ? (
@@ -366,11 +368,11 @@ export default function ChatWidget() {
 
             {loading && (
               <div className="flex justify-start">
-                <div className="surface flex items-center gap-1.5 rounded-2xl rounded-bl-md px-4 py-3.5">
+                <div className="flex items-center gap-1.5 rounded-md bg-paper px-4 py-3.5 ring-1 ring-line">
                   {[0, 1, 2].map((i) => (
                     <span
                       key={i}
-                      className="typing-dot h-1.5 w-1.5 rounded-full bg-accent-400"
+                      className="typing-dot size-1.5 rounded-full bg-fg"
                       style={{ animationDelay: `${i * 0.15}s` }}
                     />
                   ))}
@@ -380,16 +382,13 @@ export default function ChatWidget() {
 
             {showSuggestions && (
               <div className="space-y-2 pt-1">
-                <p className="flex items-center gap-1.5 text-xs text-fg-subtle">
-                  <Sparkles size={12} className="text-accent-400" />
-                  Prueba con:
-                </p>
+                <p className="text-xs text-fg-subtle">Prueba con:</p>
                 {SUGGESTIONS.map((s) => (
                   <button
                     key={s}
                     type="button"
                     onClick={() => void send(s)}
-                    className="surface block w-full rounded-xl px-3.5 py-2.5 text-left text-sm text-fg-muted transition-colors hover:border-brand-500/40 hover:text-white"
+                    className="block w-full rounded-md px-3.5 py-2.5 text-left text-sm text-fg-muted ring-1 ring-line transition-colors hover:bg-fg hover:text-paper-raised"
                   >
                     {s}
                   </button>
@@ -398,7 +397,7 @@ export default function ChatWidget() {
             )}
           </div>
 
-          <div className="flex items-end gap-2 border-t border-[var(--color-line)] p-3">
+          <div className="flex items-end gap-2 border-t border-line p-3">
             <label htmlFor="chat-input" className="sr-only">
               Escribe tu pregunta
             </label>
@@ -410,14 +409,14 @@ export default function ChatWidget() {
               onKeyDown={handleKeyDown}
               rows={1}
               placeholder="Escribe tu pregunta..."
-              className="max-h-24 flex-1 resize-none rounded-xl border border-[var(--color-line)] bg-white/[0.03] px-3.5 py-2.5 text-sm text-white outline-none transition-colors placeholder:text-fg-subtle focus:border-brand-500/60"
+              className="max-h-24 flex-1 resize-none rounded-md bg-paper px-3.5 py-2.5 text-sm text-fg ring-1 ring-line transition-shadow placeholder:text-fg-subtle focus:ring-signal focus:outline-none focus-visible:outline-none"
             />
             <button
               type="button"
               onClick={() => void send()}
               disabled={loading || !input.trim()}
               aria-label="Enviar mensaje"
-              className="flex h-10 w-10 flex-none items-center justify-center rounded-xl bg-brand-600 text-white transition-colors hover:bg-brand-500 disabled:cursor-not-allowed disabled:opacity-40"
+              className="flex size-10 flex-none items-center justify-center rounded-md bg-fg text-paper-raised transition-colors hover:bg-signal disabled:cursor-not-allowed disabled:opacity-40"
             >
               <Send size={16} />
             </button>
@@ -427,7 +426,7 @@ export default function ChatWidget() {
 
       <div className="flex items-center gap-3">
         {!open && (
-          <span className="surface-solid hidden rounded-full px-4 py-2 text-sm font-medium text-white shadow-lg sm:block">
+          <span className="hidden rounded-md bg-paper-raised px-4 py-2.5 text-sm text-fg ring-1 ring-line shadow-[0_20px_40px_-25px_rgba(14,15,18,0.5)] sm:block">
             ¿Tienes dudas? Pregúntanos
           </span>
         )}
@@ -436,12 +435,12 @@ export default function ChatWidget() {
           onClick={() => setOpen((v) => !v)}
           aria-label={open ? "Cerrar chat" : "Abrir chat"}
           aria-expanded={open}
-          className="relative flex h-14 w-14 flex-none items-center justify-center rounded-full bg-brand-600 text-white shadow-[0_10px_30px_-6px_rgba(37,99,235,0.8)] transition-colors hover:bg-brand-500"
+          className="relative flex size-14 flex-none items-center justify-center rounded-full bg-fg text-paper-raised ring-1 ring-paper/25 shadow-[0_20px_40px_-18px_rgba(14,15,18,0.6)] transition-colors duration-500 hover:bg-signal"
         >
           {!open && (
             <span
               aria-hidden
-              className="animate-pulse-ring absolute inset-0 rounded-full bg-brand-500/50"
+              className="animate-pulse-ring absolute inset-0 rounded-full bg-signal/40"
             />
           )}
           <span className="relative">

@@ -3,55 +3,45 @@ import Reveal from "./Reveal";
 import SectionKicker from "./SectionKicker";
 
 /**
- * Encabezado de sección.
+ * Encabezado de sección sobre la retícula de 12 columnas.
  *
- * Las cinco secciones repetían la misma estructura con medidas ligeramente
- * distintas, y eso hacía que la página se sintiera irregular al recorrerla.
- * Centralizarla garantiza el mismo ritmo vertical en todas.
+ * El nombre de la sección vive en el margen (columnas 1–3) y el título ocupa
+ * el resto, alineado con la línea de la columna 3 del fondo. Así ninguna
+ * sección necesita una etiqueta encima del título: la estructura ya dice
+ * dónde estás.
  *
- * El centrado era una clase fija dentro del componente, así que ninguna
- * sección podía romperlo aunque quisiera. Ahora tanto el eje como el peso son
- * decisión de quien lo usa, con el centrado y el nivel principal como valores
- * por defecto.
- *
- * Los tamaños salen de los tokens de la escala (`globals.css`); aquí no hay
- * ningún valor suelto.
+ * El título sale de una ranura al entrar en pantalla (`.ranura`).
  */
 export default function SectionHeading({
   kicker,
   title,
   description,
-  align = "center",
   size = "principal",
   className = "",
 }: {
   kicker: string;
   title: ReactNode;
   description?: ReactNode;
-  /** Eje del bloque. `left` lo ancla a la izquierda de su contenedor. */
-  align?: "center" | "left";
-  /**
-   * Peso tipográfico de la sección. `apoyo` es para las que deben leerse como
-   * pausa y no competir con las protagonistas.
-   */
+  /** `apoyo` para secciones que deben leerse como pausa. */
   size?: "principal" | "apoyo";
   className?: string;
 }) {
-  const box = align === "left" ? "max-w-2xl" : "mx-auto max-w-2xl text-center";
   const titleSize =
     size === "apoyo" ? "text-titulo-apoyo" : "text-titulo-seccion";
 
   return (
-    <Reveal className={`${box} ${className}`}>
-      <SectionKicker className="mb-4">{kicker}</SectionKicker>
-      <h2 className={`font-display ${titleSize} font-semibold text-white`}>
-        {title}
-      </h2>
-      {description && (
-        <p className="mt-5 text-pretty text-entrada text-fg-muted">
-          {description}
-        </p>
-      )}
+    <Reveal className={`grid gap-5 lg:grid-cols-12 lg:gap-8 ${className}`}>
+      <SectionKicker className="self-start lg:col-span-3 lg:pt-4">{kicker}</SectionKicker>
+      <div className="lg:col-span-9">
+        <h2 className={`font-display ${titleSize} max-w-[18ch] font-normal text-balance text-fg`}>
+          <span className="ranura block">{title}</span>
+        </h2>
+        {description && (
+          <p className="mt-6 max-w-[52ch] text-pretty text-entrada text-fg-muted">
+            {description}
+          </p>
+        )}
+      </div>
     </Reveal>
   );
 }

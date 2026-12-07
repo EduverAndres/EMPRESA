@@ -8,7 +8,7 @@ import LogoMark from "./LogoMark";
 import { siteConfig } from "@/lib/site-config";
 
 /** Ids de sección que el indicador de navegación puede marcar como activa. */
-const SECTION_IDS = ["inicio", "servicios", "contacto"];
+const SECTION_IDS = ["inicio", "servicios", "ia", "productos", "nosotros", "contacto"];
 
 export default function Navbar() {
   const [scrolled, setScrolled] = useState(false);
@@ -64,32 +64,23 @@ export default function Navbar() {
 
   return (
     <header
-      className={`fixed inset-x-0 top-0 z-50 transition-colors duration-300 ${
-        scrolled
-          ? "border-b border-[var(--color-line)] bg-ink-950/85 backdrop-blur-xl"
+      className={`fixed inset-x-0 top-0 z-50 transition-[background-color,border-color] duration-500 ${
+        scrolled || open
+          ? "border-b border-line bg-paper/85 backdrop-blur-xl"
           : "border-b border-transparent bg-transparent"
       }`}
     >
-      <nav className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-3.5 sm:px-8">
+      <nav className="contenedor flex h-[4.25rem] items-center justify-between gap-4">
         <Link
           href="/#inicio"
-          className="group flex flex-none items-center gap-2.5"
-          aria-label={`${siteConfig.name} — inicio`}
+          className="group flex flex-none items-center gap-3 text-fg"
+          aria-label={`${siteConfig.name}: inicio`}
         >
-          <LogoMark
-            size={34}
-            uid="nav"
-            className="transition-transform duration-300 group-hover:scale-105"
-          />
-          <span className="flex flex-col leading-none">
-            <Wordmark className="text-lg" />
-            <span className="hidden text-[10px] font-medium uppercase tracking-[0.22em] text-fg-subtle sm:block">
-              {siteConfig.tagline}
-            </span>
-          </span>
+          <LogoMark size={30} className="transition-transform duration-700 ease-out-expo group-hover:rotate-90" />
+          <Wordmark className="text-[0.95rem]" />
         </Link>
 
-        <div className="hidden items-center gap-1 md:flex">
+        <div className="hidden items-center gap-8 md:flex">
           {siteConfig.nav.map((item) => {
             const id = item.href.split("#")[1];
             const isActive = active === id;
@@ -98,16 +89,14 @@ export default function Navbar() {
                 key={item.href}
                 href={item.href}
                 aria-current={isActive ? "page" : undefined}
-                className={`relative rounded-full px-3.5 py-2 text-sm font-medium transition-colors ${
-                  isActive
-                    ? "text-white"
-                    : "text-fg-muted hover:text-white"
+                className={`group relative py-2 text-sm transition-colors ${
+                  isActive ? "text-fg" : "text-fg-muted hover:text-fg"
                 }`}
               >
                 {item.label}
                 <span
-                  className={`absolute inset-x-3.5 -bottom-0.5 h-px origin-center bg-gradient-to-r from-transparent via-accent-400 to-transparent transition-transform duration-300 ${
-                    isActive ? "scale-x-100" : "scale-x-0"
+                  className={`absolute inset-x-0 bottom-0.5 h-px origin-left bg-fg transition-transform duration-500 ease-out-expo ${
+                    isActive ? "scale-x-100" : "scale-x-0 group-hover:scale-x-100"
                   }`}
                 />
               </Link>
@@ -116,10 +105,7 @@ export default function Navbar() {
         </div>
 
         <div className="flex flex-none items-center gap-2">
-          <Link
-            href="/#contacto"
-            className="hidden rounded-full bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white shadow-[0_4px_20px_-4px_rgba(37,99,235,0.6)] transition-colors hover:bg-brand-500 md:inline-block"
-          >
+          <Link href="/#contacto" className="btn btn-primario hidden py-3! text-sm! md:inline-flex">
             Hablemos
           </Link>
 
@@ -128,39 +114,33 @@ export default function Navbar() {
             aria-label={open ? "Cerrar menú" : "Abrir menú"}
             aria-expanded={open}
             onClick={() => setOpen((v) => !v)}
-            className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--color-line)] text-white transition-colors hover:bg-white/5 md:hidden"
+            className="inline-flex size-10 items-center justify-center rounded text-fg ring-1 ring-line-strong transition-colors hover:bg-fg/5 md:hidden"
           >
-            {open ? <X size={20} /> : <Menu size={20} />}
+            {open ? <X size={20} strokeWidth={1.5} /> : <Menu size={20} strokeWidth={1.5} />}
           </button>
         </div>
       </nav>
 
-      {/* Menú móvil: la altura se anima con grid-template-rows, que es
-          compositable, en vez de animar `height` con JavaScript. */}
+      {/* Menú móvil: la altura se anima con grid-template-rows en vez de
+          animar `height` con JavaScript. */}
       <div
-        className={`grid overflow-hidden border-[var(--color-line)] bg-ink-950/95 backdrop-blur-xl transition-all duration-300 md:hidden ${
-          open
-            ? "grid-rows-[1fr] border-b opacity-100"
-            : "grid-rows-[0fr] border-b-0 opacity-0"
+        className={`grid overflow-hidden transition-[grid-template-rows,opacity] duration-500 ease-out-expo md:hidden ${
+          open ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"
         }`}
       >
         <div className="min-h-0">
-          <div className="flex flex-col gap-1 px-5 py-4">
+          <div className="contenedor flex flex-col pt-2 pb-6">
             {siteConfig.nav.map((item) => (
               <Link
                 key={item.href}
                 href={item.href}
                 onClick={() => setOpen(false)}
-                className="rounded-xl px-3 py-3 text-base font-medium text-fg-muted transition-colors hover:bg-white/5 hover:text-white"
+                className="border-b border-line py-4 font-display text-2xl text-fg"
               >
                 {item.label}
               </Link>
             ))}
-            <Link
-              href="/#contacto"
-              onClick={() => setOpen(false)}
-              className="mt-2 rounded-full bg-brand-600 px-5 py-3 text-center text-sm font-semibold text-white"
-            >
+            <Link href="/#contacto" onClick={() => setOpen(false)} className="btn btn-primario mt-6">
               Hablemos
             </Link>
           </div>

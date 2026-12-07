@@ -1,42 +1,21 @@
-import { Rocket, Telescope } from "lucide-react";
 import Reveal from "./Reveal";
-import SpotlightCard from "./SpotlightCard";
+import { mision, vision } from "@/lib/nosotros";
 
-const blocks = [
-  {
-    icon: Rocket,
-    title: "Misión",
-    text: "Ayudar a negocios y personas a convertir sus ideas en software sólido, escalable y hecho a medida, acompañándolos de cerca en cada etapa con procesos claros, comunicación honesta y atención al detalle desde el primer día.",
-  },
-  {
-    icon: Telescope,
-    title: "Visión",
-    text: "Convertirnos en un estudio de desarrollo de referencia, reconocido por la calidad de nuestro trabajo, la innovación constante y las relaciones de confianza que construimos con cada cliente que crece junto a nosotros.",
-  },
-];
+const blocks = [mision, vision].map((b) => ({ title: b.titulo, text: b.texto }));
 
 /**
- * Misión y visión.
- *
- * Salió de la portada: en una home que ya tenía seis secciones competía por
- * atención con el catálogo de servicios y con el cierre. Vive en `/nosotros`,
- * donde el encabezado de la página hace de `h1` y este componente aporta solo
- * los dos bloques.
+ * Misión y visión: dos columnas separadas por la retícula, sin tarjetas. El
+ * texto es el protagonista, así que va a tamaño de entrada.
  */
 export default function MissionVision() {
   return (
-    <div className="grid gap-5 md:grid-cols-2">
+    <div className="grid gap-16 border-t border-line-strong pt-10 md:grid-cols-2 md:gap-8">
       {blocks.map((block, i) => (
-        <Reveal key={block.title} delay={60 + i * 80}>
-          <SpotlightCard className="h-full">
-            <div className="mb-6 inline-flex h-12 w-12 items-center justify-center rounded-xl border border-brand-500/25 bg-brand-600/15 text-accent-400">
-              <block.icon size={22} />
-            </div>
-            <h2 className="font-display text-titulo-card font-semibold text-white">
-              {block.title}
-            </h2>
-            <p className="mt-4 leading-relaxed text-fg-muted">{block.text}</p>
-          </SpotlightCard>
+        <Reveal key={block.title} delay={60 + i * 120} as="article">
+          <h2 className="font-display text-titulo-apoyo text-fg">
+            <span className="ranura block">{block.title}</span>
+          </h2>
+          <p className="mt-6 max-w-[44ch] text-pretty text-entrada text-fg-muted">{block.text}</p>
         </Reveal>
       ))}
     </div>

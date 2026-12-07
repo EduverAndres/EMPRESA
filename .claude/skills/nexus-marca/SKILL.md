@@ -72,4 +72,5 @@ Son marcadores de texto genérico de agencia, justo lo que la marca quiere evita
 
 - **El copy habla del cliente, no del estudio.** Un titular que describe a NEXUS está mal por definición; tiene que partir del beneficio, del dolor o de un diferenciador comprobable.
 - **Hechos verificables en vez de valores abstractos.** Nada de «Calidad · Transparencia · Innovación · Compromiso». En su lugar: años operando, proyectos entregados, tiempo de respuesta.
-- **Nada inventado.** Tecnologías, cifras, plazos y clientes salen de datos reales. Las tecnologías que se publican son solo las verificables en el repositorio.
+- **Nada inventado.** Cifras, plazos y clientes salen de datos reales.
+- **Sin lista cerrada de tecnologías.** Decisión del fundador: el sitio no enumera herramientas, porque cualquier lista se lee como «esto es todo lo que sabemos usar» y limita el alcance. Se habla de capacidades por área (web, móvil, backend, datos, IA, nube, automatización) y de que el stack lo elige cada proyecto. Nombrar una herramienta concreta solo es válido como ejemplo de algo ya construido.

@@ -38,6 +38,9 @@ export const siteConfig = {
   nav: [
     { label: "Inicio", href: "/#inicio" },
     { label: "Servicios", href: "/#servicios" },
+    { label: "IA", href: "/#ia" },
+    { label: "Productos", href: "/#productos" },
+    { label: "Nosotros", href: "/#nosotros" },
     { label: "Contacto", href: "/#contacto" },
   ],
 };

@@ -1,8 +1,6 @@
 import Link from "next/link";
-import { Mail, MessageCircle } from "lucide-react";
 import { FacebookIcon, InstagramIcon, LinkedinIcon } from "./icons/BrandIcons";
 import SectionKicker from "./SectionKicker";
-import Wordmark from "./Wordmark";
 import LogoMark from "./LogoMark";
 import { services } from "@/lib/services";
 import { siteConfig } from "@/lib/site-config";
@@ -13,31 +11,34 @@ const socialLinks = [
   { icon: FacebookIcon, href: siteConfig.social.facebook, label: "Facebook" },
 ];
 
+const productos = [
+  { label: "Cerquita", href: "https://cerquita.online/" },
+  { label: "Finca y Raíz", href: "https://finca-y-raiz.vercel.app/" },
+];
+
+const enlace = "enlace w-fit text-sm text-fg-muted transition-colors hover:text-fg";
+
+/**
+ * Pie invertido (tinta), con el nombre a todo el ancho del contenedor como
+ * remate: la última pieza tipográfica del recorrido.
+ */
 export default function Footer() {
   const year = new Date().getFullYear();
 
   return (
-    <footer className="relative border-t border-[var(--color-line)] bg-ink-950/70">
-      <div className="mx-auto max-w-6xl px-5 py-16 sm:px-8 sm:py-20">
-        {/* La última columna es más ancha que las de navegación: el correo
-            completo tiene que caber en una sola línea. */}
-        <div className="grid gap-12 sm:grid-cols-2 lg:grid-cols-[1.6fr_1fr_1fr_1.4fr]">
-          <div>
-            <Link href="/#inicio" className="flex items-center gap-2.5">
-              <LogoMark size={32} uid="footer" />
-              <Wordmark className="text-lg" />
+    <footer className="invertido relative overflow-hidden">
+      <div className="contenedor pt-20 pb-10 sm:pt-28">
+        <div className="grid gap-12 sm:grid-cols-2 lg:grid-cols-12 lg:gap-8">
+          <div className="lg:col-span-3">
+            <Link href="/#inicio" className="inline-flex items-center gap-3 text-fg" aria-label={`${siteConfig.name}: inicio`}>
+              <LogoMark size={32} />
             </Link>
-            <p className="mt-3 text-xs font-semibold uppercase tracking-[0.22em] text-accent-400">
-              {siteConfig.tagline}
-            </p>
-            <p className="mt-4 max-w-xs text-sm leading-relaxed text-fg-muted">
+            <p className="mt-6 max-w-xs text-sm leading-relaxed text-fg-muted">
               {siteConfig.description}
             </p>
-
-            <div className="mt-6 flex items-center gap-3">
+            <div className="mt-6 flex items-center gap-2">
               {socialLinks
-                // Solo se muestran las redes con una URL real: un icono que
-                // lleva a "#" resta credibilidad más de lo que suma.
+                // Solo redes con URL real: un icono que lleva a "#" resta credibilidad.
                 .filter((item) => item.href && item.href !== "#")
                 .map((item) => (
                   <a
@@ -46,85 +47,74 @@ export default function Footer() {
                     target="_blank"
                     rel="noopener noreferrer"
                     aria-label={item.label}
-                    className="surface flex h-10 w-10 items-center justify-center rounded-full text-fg-muted transition-all hover:-translate-y-0.5 hover:border-brand-500/40 hover:text-accent-400"
+                    className="flex size-10 items-center justify-center rounded text-fg-muted ring-1 ring-line-strong transition-colors hover:bg-fg hover:text-paper"
                   >
-                    <item.icon size={17} />
+                    <item.icon size={16} />
                   </a>
                 ))}
             </div>
           </div>
 
-          <nav aria-label="Navegación del pie">
+          <nav aria-label="Navegación del pie" className="lg:col-span-2 lg:col-start-5">
             <SectionKicker tone="muted">Navegación</SectionKicker>
             <div className="mt-5 flex flex-col gap-3">
               {siteConfig.nav.map((item) => (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className="text-sm text-fg-muted transition-colors hover:text-white"
-                >
+                <Link key={item.href} href={item.href} className={enlace}>
                   {item.label}
                 </Link>
               ))}
-              {/* Misión y visión ya no está en el menú principal; este es su
-                  único punto de entrada desde la navegación. */}
-              <Link
-                href="/nosotros"
-                className="text-sm text-fg-muted transition-colors hover:text-white"
-              >
+              <Link href="/nosotros" className={enlace}>
                 Nosotros
               </Link>
             </div>
           </nav>
 
-          {/* Enlaces directos a cada servicio: ayudan al visitante y le dan a
-              los buscadores rutas internas hacia las páginas de detalle. */}
-          <nav aria-label="Servicios">
+          <nav aria-label="Servicios" className="lg:col-span-3">
             <SectionKicker tone="muted">Servicios</SectionKicker>
             <div className="mt-5 flex flex-col gap-3">
               {services.map((service) => (
-                <Link
-                  key={service.slug}
-                  href={`/servicios/${service.slug}`}
-                  className="text-sm text-fg-muted transition-colors hover:text-white"
-                >
+                <Link key={service.slug} href={`/servicios/${service.slug}`} className={enlace}>
                   {service.title}
                 </Link>
               ))}
             </div>
           </nav>
 
-          <div>
-            <SectionKicker tone="muted">Contacto</SectionKicker>
-            <div className="mt-5 flex flex-col gap-3 text-sm text-fg-muted">
-              <a
-                href={`mailto:${siteConfig.email}`}
-                className="flex items-start gap-2 transition-colors hover:text-white"
-              >
-                <Mail size={15} className="mt-0.5 flex-none text-accent-400" />
-                {/* `break-all` partía la dirección por la mitad en cuanto la
-                    columna se quedaba corta. Con la columna ya ensanchada, el
-                    correo cabe entero y se fuerza a no romperse nunca. */}
-                <span className="whitespace-nowrap">{siteConfig.email}</span>
+          <div className="lg:col-span-3">
+            <SectionKicker tone="muted">Productos</SectionKicker>
+            <div className="mt-5 flex flex-col gap-3">
+              {productos.map((p) => (
+                <a key={p.href} href={p.href} target="_blank" rel="noopener noreferrer" className={enlace}>
+                  {p.label}
+                </a>
+              ))}
+            </div>
+
+            <SectionKicker tone="muted" className="mt-10">Contacto</SectionKicker>
+            <div className="mt-5 flex flex-col gap-3">
+              <a href={`mailto:${siteConfig.email}`} className={`${enlace} whitespace-nowrap`}>
+                {siteConfig.email}
               </a>
-              <a
-                href={siteConfig.whatsapp.href}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center gap-2 transition-colors hover:text-white"
-              >
-                <MessageCircle size={15} className="flex-none text-accent-400" />
+              <a href={siteConfig.whatsapp.href} target="_blank" rel="noopener noreferrer" className={enlace}>
                 {siteConfig.whatsapp.display}
               </a>
-              <p className="pt-2 text-fg-subtle">
-                Fundado por{" "}
-                <span className="text-fg-muted">{siteConfig.founder}</span>
+              <p className="pt-1 text-sm text-fg-subtle">
+                Fundado por <span className="text-fg-muted">{siteConfig.founder}</span>
               </p>
             </div>
           </div>
         </div>
 
-        <div className="mt-14 flex flex-col items-center justify-between gap-3 border-t border-[var(--color-line)] pt-8 text-xs text-fg-subtle sm:flex-row">
+        {/* Nombre a todo el ancho: el tamaño se calcula para que las cinco
+            letras ocupen el contenedor sin desbordar. */}
+        <p
+          aria-hidden
+          className="mt-24 select-none font-display text-[clamp(4rem,23vw,19rem)] leading-[0.8] font-normal tracking-[0.04em] text-fg"
+        >
+          NEXUS
+        </p>
+
+        <div className="mt-10 flex flex-col justify-between gap-3 border-t border-line pt-6 text-xs text-fg-subtle sm:flex-row">
           <p>
             © {year} {siteConfig.fullName}. Todos los derechos reservados.
           </p>

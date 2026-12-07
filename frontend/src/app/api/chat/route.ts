@@ -1,8 +1,12 @@
-import { NextResponse } from "next/server";
+import { NextResponse, after } from "next/server";
 import { buildSystemPrompt } from "@/lib/chat-context";
+import { enviarOportunidad } from "@/lib/chat-lead";
 import { rateLimit } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
+// Nemotron Ultra es un modelo grande (550B): una respuesta completa puede
+// tardar 20-40 s. Sin esto, Vercel cortaría la función a los 10-15 s.
+export const maxDuration = 60;
 
 interface ChatMessage {
   role: "user" | "model";
@@ -11,8 +15,20 @@ interface ChatMessage {
 
 const MAX_MESSAGE_LENGTH = 1000;
 const MAX_HISTORY = 12;
-const MODEL = process.env.GEMINI_MODEL || "gemini-2.5-flash";
-const UPSTREAM_TIMEOUT_MS = 25_000;
+const MODEL = process.env.NVIDIA_MODEL || "nvidia/nemotron-3-ultra-550b-a55b";
+/**
+ * Modelo de respaldo. Nemotron Ultra (550B) en el endpoint alojado de NVIDIA
+ * tiene una latencia muy irregular: en pruebas respondió en 20 s y, minutos
+ * después, no llegó a responder en 90 s. Si el principal no empieza a
+ * contestar en `PRIMARY_WAIT_MS`, o falla, se pasa a este. `off` lo desactiva.
+ */
+const FALLBACK_MODEL = (() => {
+  const v = (process.env.NVIDIA_FALLBACK_MODEL || "nvidia/nemotron-3.5-lightning-30b-a3b").trim();
+  return v.toLowerCase() === "off" ? "" : v;
+})();
+const NVIDIA_URL = "https://integrate.api.nvidia.com/v1/chat/completions";
+const UPSTREAM_TIMEOUT_MS = 55_000;
+const PRIMARY_WAIT_MS = 15_000;
 
 // Respuestas de reserva cuando el modelo termina sin producir texto. Van
 // dentro del propio flujo y no como error HTTP: para cuando se sabe que no hay
@@ -26,7 +42,7 @@ const CORTE_INESPERADO =
   "Se interrumpió la respuesta. Intenta de nuevo o escríbenos por WhatsApp.";
 
 export async function POST(request: Request) {
-  // Sin límite, un script puede vaciar la cuota gratuita de Gemini en minutos.
+  // Sin límite, un script puede vaciar la cuota de la API en minutos.
   const limit = rateLimit(request, { key: "chat", max: 20, windowMs: 60_000 });
   if (!limit.ok) {
     return NextResponse.json(
@@ -57,14 +73,18 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Falta el mensaje." }, { status: 400 });
   }
 
-  // Gemini rechaza la conversación si el primer turno es del modelo, y el
-  // widget arranca siempre con un saludo. Se descarta ese saludo inicial.
+  // El widget arranca siempre con un saludo del asistente. Se descarta: no
+  // aporta contexto y la conversación queda empezando por el visitante.
   while (trimmed.length > 0 && trimmed[0].role === "model") trimmed.shift();
 
-  const apiKey = process.env.GEMINI_API_KEY?.trim();
+  // Si el visitante acaba de escribir su teléfono o correo, se avisa al
+  // equipo con la conversación. Va en `after` para no retrasar la respuesta.
+  after(() => enviarOportunidad(trimmed as { role: "user" | "model"; text: string }[]));
+
+  const apiKey = process.env.NVIDIA_API_KEY?.trim();
   if (!apiKey) {
     console.error(
-      "[chat] Falta GEMINI_API_KEY en las variables de entorno. Revisa /api/health."
+      "[chat] Falta NVIDIA_API_KEY en las variables de entorno. Revisa /api/health."
     );
     return NextResponse.json(
       { error: "El asistente no está disponible ahora mismo. Escríbenos por WhatsApp y te respondemos." },
@@ -78,37 +98,74 @@ export async function POST(request: Request) {
   const abortar = new AbortController();
   const temporizador = setTimeout(() => abortar.abort(), UPSTREAM_TIMEOUT_MS);
 
-  let upstream: Response;
-  try {
-    upstream = await fetch(
-      // `alt=sse` hace que Gemini emita eventos "data:" uno por fragmento. Sin
-      // este parámetro devuelve un array JSON gigante que solo se puede
-      // interpretar cuando ha llegado entero — justo lo contrario de lo que
-      // hace falta aquí.
-      `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:streamGenerateContent?alt=sse`,
-      {
+  const historial = [
+    { role: "system", content: buildSystemPrompt() },
+    ...trimmed.map((m) => ({
+      role: m.role === "model" ? "assistant" : "user",
+      content: m.text,
+    })),
+  ];
+
+  /**
+   * Pide la respuesta a un modelo. `esperaMaxima` limita solo el tiempo hasta
+   * que llegan las cabeceras; una vez empieza a transmitir, manda el límite
+   * global de `abortar`.
+   */
+  const pedir = async (model: string, esperaMaxima: number) => {
+    const local = new AbortController();
+    const cortar = () => local.abort();
+    abortar.signal.addEventListener("abort", cortar);
+    const espera = setTimeout(cortar, esperaMaxima);
+    try {
+      return await fetch(NVIDIA_URL, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          // En cabecera y no en la query: así la clave no acaba escrita en los
-          // logs de acceso ni en trazas de error.
-          "x-goog-api-key": apiKey,
+          Authorization: `Bearer ${apiKey}`,
+          Accept: "text/event-stream",
         },
         body: JSON.stringify({
-          systemInstruction: { parts: [{ text: buildSystemPrompt() }] },
-          contents: trimmed.map((m) => ({
-            role: m.role,
-            parts: [{ text: m.text }],
-          })),
-          generationConfig: { temperature: 0.6, maxOutputTokens: 400 },
+          model,
+          stream: true,
+          temperature: 0.6,
+          top_p: 0.95,
+          max_tokens: 320,
+          // Sin razonamiento visible: el modelo contesta directamente. Con él
+          // activo, la respuesta tarda bastante más y gasta tokens en un texto
+          // (`reasoning_content`) que el visitante nunca ve.
+          chat_template_kwargs: { enable_thinking: false },
+          messages: historial,
         }),
-        signal: abortar.signal,
+        signal: local.signal,
+      });
+    } finally {
+      clearTimeout(espera);
+    }
+  };
+
+  let upstream: Response;
+  let modelo = MODEL;
+  try {
+    try {
+      upstream = await pedir(MODEL, FALLBACK_MODEL ? PRIMARY_WAIT_MS : UPSTREAM_TIMEOUT_MS);
+      const recuperable =
+        upstream.status === 429 || upstream.status === 404 || upstream.status >= 500;
+      if (FALLBACK_MODEL && !upstream.ok && recuperable) {
+        await upstream.body?.cancel();
+        throw new Error(`HTTP ${upstream.status}`);
       }
-    );
+    } catch (err) {
+      if (!FALLBACK_MODEL || abortar.signal.aborted) throw err;
+      console.warn(
+        `[chat] ${MODEL} no respondió a tiempo o falló (${err instanceof Error ? err.message : err}); se usa ${FALLBACK_MODEL}.`
+      );
+      modelo = FALLBACK_MODEL;
+      upstream = await pedir(FALLBACK_MODEL, UPSTREAM_TIMEOUT_MS);
+    }
   } catch (err) {
     clearTimeout(temporizador);
     if (err instanceof DOMException && err.name === "AbortError") {
-      console.error("[chat] Gemini no respondió dentro del tiempo límite.");
+      console.error("[chat] NVIDIA no respondió dentro del tiempo límite.");
       return NextResponse.json(
         { error: "La respuesta tardó demasiado. Intenta de nuevo." },
         { status: 504 }
@@ -126,10 +183,11 @@ export async function POST(request: Request) {
   if (!upstream.ok) {
     clearTimeout(temporizador);
     const data = await upstream.json().catch(() => null);
-    const detalle = data?.error?.message ?? `HTTP ${upstream.status}`;
-    console.error("[chat] Gemini rechazó la petición:", upstream.status, detalle);
+    const detalle =
+      data?.error?.message ?? data?.detail ?? data?.title ?? `HTTP ${upstream.status}`;
+    console.error("[chat] NVIDIA rechazó la petición:", upstream.status, detalle);
 
-    if (upstream.status === 400 && /API key not valid/i.test(detalle)) {
+    if (upstream.status === 401 || upstream.status === 403) {
       return NextResponse.json(
         { error: "El asistente no está configurado correctamente. Escríbenos por WhatsApp." },
         { status: 503 }
@@ -143,7 +201,7 @@ export async function POST(request: Request) {
     }
     if (upstream.status === 404) {
       console.error(
-        `[chat] El modelo "${MODEL}" no existe o no está disponible para esta clave.`
+        `[chat] El modelo "${modelo}" no existe o no está disponible para esta clave.`
       );
     }
 
@@ -176,10 +234,8 @@ export async function POST(request: Request) {
           const { done, value } = await reader.read();
           if (done) break;
 
-          // Gemini termina cada línea con CRLF, así que los eventos vienen
-          // separados por "\r\n\r\n". Se normaliza a "\n" antes de buscar el
-          // corte: si no, la búsqueda de "\n\n" no encuentra nada y no se
-          // llega a extraer una sola letra.
+          // Se normaliza CRLF a "\n" antes de buscar el corte entre eventos:
+          // si el servidor usa CRLF, la búsqueda de "\n\n" no encontraría nada.
           pendiente += decoder
             .decode(value, { stream: true })
             .replace(/\r\n/g, "\n");
@@ -204,22 +260,20 @@ export async function POST(request: Request) {
                 continue;
               }
 
+              // Formato OpenAI: el texto llega en `choices[0].delta.content`.
+              // `reasoning_content` (si lo hubiera) se ignora a propósito.
               const dato = json as {
-                promptFeedback?: { blockReason?: string };
-                candidates?: {
-                  finishReason?: string;
-                  content?: { parts?: { text?: string }[] };
+                choices?: {
+                  finish_reason?: string | null;
+                  delta?: { content?: string | null };
                 }[];
               };
 
-              if (dato.promptFeedback?.blockReason) bloqueado = true;
-              const candidato = dato.candidates?.[0];
-              if (candidato?.finishReason === "SAFETY") bloqueado = true;
-
-              const texto =
-                candidato?.content?.parts
-                  ?.map((p) => p.text ?? "")
-                  .join("") ?? "";
+              const eleccion = dato.choices?.[0];
+              if (eleccion?.finish_reason === "content_filter") bloqueado = true;
+              // El widget muestra texto plano: se quitan los asteriscos de
+              // negrita que algunos modelos añaden aunque se les pida no usarlos.
+              const texto = (eleccion?.delta?.content ?? "").replace(/\*+/g, "");
 
               if (texto) {
                 huboTexto = true;
@@ -252,7 +306,7 @@ export async function POST(request: Request) {
 
     cancel() {
       // El visitante cerró la pestaña o canceló: se corta también la petición
-      // a Gemini en vez de dejarla consumiendo cuota.
+      // al modelo en vez de dejarla consumiendo cuota.
       clearTimeout(temporizador);
       abortar.abort();
     },

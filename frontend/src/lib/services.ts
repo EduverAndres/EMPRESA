@@ -1,3 +1,5 @@
+import type { ShapeName } from "@/lib/particles/shapes";
+
 export type ServiceIcon =
   | "web"
   | "mobile"
@@ -139,3 +141,18 @@ export const services: Service[] = [
 export function getServiceBySlug(slug: string) {
   return services.find((s) => s.slug === slug);
 }
+
+/**
+ * Figura de partículas de cada servicio. Todo el 3D del sitio sale del mismo
+ * motor (`ParticleField`), así que cada servicio se distingue por la forma que
+ * adoptan los puntos, no por un icono distinto.
+ */
+export const shapeByIcon: Record<ServiceIcon, ShapeName> = {
+  web: "plano",
+  mobile: "telefono",
+  custom: "bloques",
+  ai: "nudo",
+  data: "columnas",
+  database: "cilindros",
+  consulting: "anillos",
+};

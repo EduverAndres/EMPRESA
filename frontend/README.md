@@ -1,36 +1,50 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# NEXUS: sitio web
 
-## Getting Started
+Sitio del estudio NEXUS: software, datos e inteligencia artificial. Next.js 16 (App Router), React 19, TypeScript y Tailwind CSS v4.
 
-First, run the development server:
+## Arranque
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+cp .env.example .env.local   # y rellena las claves
+npm run dev                  # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Otros comandos: `npm run build`, `npm run start` y `npm run lint`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Variables de entorno
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Variable | Para qué |
+|---|---|
+| `NVIDIA_API_KEY` | Asistente de chat (NVIDIA Nemotron). Se crea en https://build.nvidia.com |
+| `NVIDIA_MODEL` | Opcional. Modelo principal; por defecto `nvidia/nemotron-3-ultra-550b-a55b` |
+| `NVIDIA_FALLBACK_MODEL` | Opcional. Respaldo si el principal tarda o falla; por defecto `nvidia/nemotron-3.5-lightning-30b-a3b` (`off` lo desactiva) |
+| `RESEND_API_KEY` | Correos del formulario y avisos de oportunidades que llegan por el chat |
+| `CONTACT_TO_EMAIL` | Destinatario de esos correos |
+| `CONTACT_FROM_EMAIL` | Remitente (requiere un dominio verificado en Resend) |
 
-## Learn More
+`/api/health` indica qué falta por configurar, sin mostrar nunca los valores.
 
-To learn more about Next.js, take a look at the following resources:
+## Estructura
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```
+src/
+  app/                 rutas: home, /servicios/[slug], /nosotros, API (chat, contacto, health)
+  components/          secciones y piezas de interfaz
+    ParticleField.tsx  motor 3D de partículas (WebGL, sin librerías)
+  lib/
+    particles/         figuras del motor 3D
+    chat-context.ts    instrucciones del asistente (rol de consultor)
+    chat-lead.ts       envía al equipo los datos que el visitante deja en el chat
+    services.ts        catálogo de servicios y su figura 3D
+docs/
+  sistema-visual.md    tokens, retícula, motor 3D y reglas de movimiento
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Asistente
 
-## Deploy on Vercel
+`/api/chat` transmite la respuesta del modelo en streaming. Usa Nemotron Ultra como modelo principal y pasa a Nemotron Lightning si Ultra no empieza a responder en 15 s. El asistente actúa como consultor y, cuando entiende la necesidad, ofrece una llamada y pide los datos de forma explícita. Si el visitante escribe su teléfono o su correo, el equipo recibe la conversación por email.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Diseño
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Ver `docs/sistema-visual.md`. El copy público se rige por `.claude/skills/nexus-marca/SKILL.md`.

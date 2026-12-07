@@ -2,88 +2,112 @@
 
 /* ==========================================================================
    NEXUS — sistema de diseño
-   Paleta de confianza para software B2B: base navy profunda, primario azul
-   (estabilidad, seguridad) y acento cian (tecnología, innovación).
+
+   Papel técnico frío, tinta casi negra y un único azul cobalto que funciona
+   como señal, no como decoración: aparece en el foco de teclado, en el 3% de
+   las partículas y en los estados activos. Nada de degradados ni brillos.
+
+   La identidad la ponen la geometría (retícula visible, marcas de registro,
+   figuras de alambre punteado) y la tipografía, no el color.
    ========================================================================== */
 
 @theme inline {
-  --font-sans: var(--font-geist-sans);
-  --font-display: var(--font-space-grotesk);
+  --font-sans: var(--font-funnel-sans);
+  --font-display: var(--font-funnel-display);
+}
 
-  /* Base: navy muy oscuro en vez de negro puro — lee como ingeniería,
-     no como agencia creativa, y evita el contraste duro del #000. */
-  --color-ink-950: #060910;
-  --color-ink-900: #0a0f1c;
-  --color-ink-850: #0e1526;
-  --color-ink-800: #131c31;
-  --color-ink-700: #1b2740;
+/* Colores en un `@theme` normal, no `inline`: así las utilidades usan
+   `var(--color-*)` y una sección puede invertir la paleta redefiniendo las
+   variables en su ámbito (ver `.invertido`). */
+@theme {
+  /* Papel: gris frío, no crema. Tres niveles para hundir o levantar zonas. */
+  --color-paper: #e7e9ec;
+  --color-paper-raised: #f3f4f6;
+  --color-paper-sunk: #dcdfe3;
 
-  /* Primario — confianza */
-  --color-brand-300: #93c5fd;
-  --color-brand-400: #60a5fa;
-  --color-brand-500: #3b82f6;
-  --color-brand-600: #2563eb;
-  --color-brand-700: #1d4ed8;
-  --color-brand-900: #0f2557;
+  /* Tinta. `fg-subtle` mantiene contraste AA (4.8:1) sobre el papel base. */
+  --color-fg: #0e0f12;
+  --color-fg-muted: #474c55;
+  --color-fg-subtle: #5f656f;
 
-  /* Acento — tecnología */
-  --color-accent-300: #67e8f9;
-  --color-accent-400: #22d3ee;
-  --color-accent-500: #06b6d4;
+  /* Señal: el único color del sitio. 6.4:1 sobre el papel. */
+  --color-signal: #2b3bef;
+  --color-signal-deep: #1d29c2;
+  --color-signal-wash: rgba(43, 59, 239, 0.08);
 
-  /* Validación */
-  --color-success-400: #34d399;
-  --color-success-500: #10b981;
+  --color-success: #157a4b;
+  --color-danger: #b42318;
 
-  /* Texto sobre fondo oscuro, con matiz frío para no ensuciar el navy */
-  --color-fg: #e8edf7;
-  --color-fg-muted: #9fb0c9;
-  --color-fg-subtle: #6b7c99;
+  --color-line: rgba(14, 15, 18, 0.12);
+  --color-line-strong: rgba(14, 15, 18, 0.28);
+}
 
-  /* Bordes */
-  --color-line: rgba(148, 176, 224, 0.12);
-  --color-line-strong: rgba(148, 176, 224, 0.22);
+/* Vuelve a la paleta clara dentro de una zona invertida (la pantalla del
+   teléfono de Cerquita, por ejemplo). */
+@utility claro {
+  --color-paper: #e7e9ec;
+  --color-paper-raised: #f6f6f4;
+  --color-paper-sunk: #dcdfe3;
+  --color-fg: #0e0f12;
+  --color-fg-muted: #474c55;
+  --color-fg-subtle: #5f656f;
+  --color-signal: #2b3bef;
+  --color-line: rgba(14, 15, 18, 0.12);
+  --color-line-strong: rgba(14, 15, 18, 0.28);
+  color: var(--color-fg);
+}
+
+/* Sección invertida: tinta de fondo, papel de texto. Todo lo que hay dentro
+   (texto, líneas, cruces, botones) se adapta solo porque lee las variables. */
+@utility invertido {
+  --color-paper: #0e0f12;
+  --color-paper-raised: #17191e;
+  --color-paper-sunk: #08090b;
+  --color-fg: #eceef1;
+  --color-fg-muted: #a9aeb7;
+  --color-fg-subtle: #8a909a;
+  --color-signal: #8f9bff;
+  --color-line: rgba(236, 238, 241, 0.12);
+  --color-line-strong: rgba(236, 238, 241, 0.26);
+  background: var(--color-paper);
+  color: var(--color-fg);
 }
 
 /* --------------------------------------------------------------------------
    Escala tipográfica
 
-   Antes los seis niveles cabían entre 12 px y 40 px: todos los títulos de
-   sección entre 1.75rem y 2.25rem, y todo el cuerpo entre 0.875rem y 1rem.
-   Con tan poco recorrido la jerarquía no se lee antes que el contenido, que
-   es justo lo que tiene que hacer.
-
-   Esta escala los reparte entre 11 px y 88 px y añade el nivel que faltaba,
-   "entrada", entre el cuerpo y el título de sección.
-
-   Va en un bloque `@theme` propio y no en el `@theme inline` de arriba: los
-   modificadores `--text-*--line-height` se resuelven en el bloque normal, y
-   así no dependen de cómo Tailwind sustituye los valores inline.
+   Más recorrido que antes por arriba: el display llega a 7.5rem y el título
+   de sección a 4.25rem, frente a un cuerpo de 1rem. La jerarquía se lee antes
+   que el contenido. Los títulos van en peso 400: el tamaño ya hace el trabajo
+   y un peso ligero en grande es lo que da el aire de precisión.
    -------------------------------------------------------------------------- */
 
 @theme {
-  --text-kicker: 0.6875rem;
-  --text-kicker--line-height: 1.2;
-  --text-kicker--letter-spacing: 0.26em;
+  --text-kicker: 0.8125rem;
+  --text-kicker--line-height: 1.3;
+  --text-kicker--letter-spacing: 0.01em;
 
-  --text-entrada: 1.25rem;
-  --text-entrada--line-height: 1.6;
+  --text-entrada: 1.3125rem;
+  --text-entrada--line-height: 1.5;
+  --text-entrada--letter-spacing: -0.005em;
 
-  --text-titulo-card: 1.375rem;
-  --text-titulo-card--line-height: 1.3;
-  --text-titulo-card--letter-spacing: -0.01em;
+  --text-titulo-card: 1.625rem;
+  --text-titulo-card--line-height: 1.15;
+  --text-titulo-card--letter-spacing: -0.02em;
 
-  --text-titulo-apoyo: 1.75rem;
-  --text-titulo-apoyo--line-height: 1.2;
-  --text-titulo-apoyo--letter-spacing: -0.015em;
+  --text-titulo-apoyo: clamp(1.75rem, 3vw, 2.5rem);
+  --text-titulo-apoyo--line-height: 1.08;
+  --text-titulo-apoyo--letter-spacing: -0.025em;
 
-  --text-titulo-seccion: clamp(2.25rem, 4vw, 3.25rem);
-  --text-titulo-seccion--line-height: 1.08;
-  --text-titulo-seccion--letter-spacing: -0.02em;
+  --text-titulo-seccion: clamp(2.4rem, 5.2vw, 4.25rem);
+  --text-titulo-seccion--line-height: 1;
+  --text-titulo-seccion--letter-spacing: -0.035em;
 
-  --text-display: clamp(3rem, 7.5vw, 5.5rem);
-  --text-display--line-height: 1.02;
-  --text-display--letter-spacing: -0.03em;
+  --text-display: clamp(2.6rem, 8.6vw, 7.5rem);
+  --text-display--line-height: 0.94;
+  --text-display--letter-spacing: -0.045em;
+
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 /* --------------------------------------------------------------------------
@@ -91,342 +115,336 @@
    -------------------------------------------------------------------------- */
 
 html {
+  /* `clip` y no `hidden`: recorta lo que asoma por los lados (los bloques
+     inclinados en 3D antes de revelarse son más anchos que la pantalla) sin
+     crear un contenedor de scroll, que rompería los elementos `sticky`. */
+  overflow-x: clip;
   scroll-behavior: smooth;
-  /* Deja aire bajo el navbar fijo al saltar a un ancla */
   scroll-padding-top: 5.5rem;
   -webkit-text-size-adjust: 100%;
 }
 
 body {
-  background: var(--color-ink-950);
+  background: var(--color-paper);
   color: var(--color-fg);
   font-family: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
-  overflow-x: hidden;
+  overflow-x: clip;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
+  font-feature-settings: "ss01", "cv11";
 }
 
 ::selection {
-  background: var(--color-brand-600);
+  background: var(--color-signal);
   color: #ffffff;
 }
 
-/* Foco visible y consistente en todo el sitio (accesibilidad por teclado) */
 :where(a, button, input, textarea, select, [tabindex]):focus-visible {
-  outline: 2px solid var(--color-accent-400);
-  outline-offset: 2px;
-  border-radius: 6px;
+  outline: 2px solid var(--color-signal);
+  outline-offset: 3px;
+  border-radius: 2px;
 }
 
-::-webkit-scrollbar {
-  width: 10px;
-}
-::-webkit-scrollbar-track {
-  background: var(--color-ink-950);
-}
-::-webkit-scrollbar-thumb {
-  background: var(--color-ink-700);
-  border-radius: 999px;
-  border: 2px solid var(--color-ink-950);
-}
-::-webkit-scrollbar-thumb:hover {
-  background: var(--color-brand-700);
+/* Contenedor del sitio: 12 columnas sobre 76rem. La retícula de fondo
+   (`SiteBackground`) dibuja exactamente estas columnas. */
+@utility contenedor {
+  width: 100%;
+  max-width: 76rem;
+  margin-inline: auto;
+  padding-inline: 1.25rem;
+  @media (min-width: 640px) {
+    padding-inline: 2rem;
+  }
 }
 
 /* --------------------------------------------------------------------------
-   Superficies
-   Una sola escala de "vidrio" reutilizada en tarjetas, panel de chat y campos
-   de formulario, para que todo el sitio se lea como un mismo material.
+   Geometría de fondo
+
+   Cinco líneas verticales que marcan las columnas 0, 3, 6, 9 y 12 de la
+   retícula, más un punteado muy fino. Es el esqueleto de la página hecho
+   visible: el contenido se alinea con estas líneas, y eso se nota.
    -------------------------------------------------------------------------- */
 
-.surface {
-  background: linear-gradient(
-    180deg,
-    rgba(148, 176, 224, 0.055) 0%,
-    rgba(148, 176, 224, 0.02) 100%
-  );
-  border: 1px solid var(--color-line);
-}
-
-.surface-solid {
-  background: var(--color-ink-900);
-  border: 1px solid var(--color-line);
-}
-
-/* --------------------------------------------------------------------------
-   Tipografía de marca
-   -------------------------------------------------------------------------- */
-
-.text-gradient-brand {
-  background: linear-gradient(100deg, #ffffff 0%, #7dd3fc 45%, #3b82f6 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-
-/* --------------------------------------------------------------------------
-   Fondo del sitio — rejilla técnica estática
-   Sin blobs animados ni partículas: el desenfoque de 120px sobre elementos de
-   30rem obliga al compositor a repintar en cada frame y es lo que más costaba
-   antes. Aquí la profundidad es un degradado fijo, coste cero por frame.
-   -------------------------------------------------------------------------- */
-
-.bg-grid {
+.reticula {
+  position: absolute;
+  inset: 0;
+  max-width: 76rem;
+  margin-inline: auto;
+  left: 1.25rem;
+  right: 1.25rem;
   background-image:
-    linear-gradient(to right, rgba(148, 176, 224, 0.055) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(148, 176, 224, 0.055) 1px, transparent 1px);
-  background-size: 56px 56px;
+    linear-gradient(to right, var(--color-line) 1px, transparent 1px);
+  background-size: calc((100% - 1px) / 4) 100%;
+  background-repeat: repeat-x;
+}
+@media (min-width: 640px) {
+  .reticula {
+    left: 2rem;
+    right: 2rem;
+  }
+}
+.reticula::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 0;
+  width: 1px;
+  background: var(--color-line);
 }
 
-.bg-grid-fade {
-  -webkit-mask-image: radial-gradient(
-    ellipse 75% 60% at 50% 0%,
-    #000 30%,
-    transparent 100%
+@utility punteado {
+  background-image: radial-gradient(
+    circle at 1px 1px,
+    rgba(14, 15, 18, 0.16) 1px,
+    transparent 0
   );
-  mask-image: radial-gradient(
-    ellipse 75% 60% at 50% 0%,
-    #000 30%,
-    transparent 100%
-  );
+  background-size: 24px 24px;
+}
+
+/* Marca de registro: la cruz de los planos técnicos. */
+@utility cruz {
+  position: absolute;
+  width: 11px;
+  height: 11px;
+  pointer-events: none;
+  &::before,
+  &::after {
+    content: "";
+    position: absolute;
+    background: var(--color-fg);
+  }
+  &::before {
+    left: 5px;
+    top: 0;
+    width: 1px;
+    height: 11px;
+  }
+  &::after {
+    top: 5px;
+    left: 0;
+    width: 11px;
+    height: 1px;
+  }
+}
+
+
+/* --------------------------------------------------------------------------
+   Botones y enlaces
+   -------------------------------------------------------------------------- */
+
+@utility btn {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  border-radius: 4px;
+  padding: 1rem 1.5rem;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  line-height: 1;
+  transition:
+    color 0.4s var(--ease-out-expo),
+    border-color 0.4s var(--ease-out-expo);
+
+  /* El relleno de color entra como una cortina de izquierda a derecha. */
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: var(--btn-cortina, var(--color-signal));
+    transform: scaleX(0);
+    transform-origin: right;
+    transition: transform 0.55s var(--ease-out-expo);
+  }
+  &:hover::before {
+    transform: scaleX(1);
+    transform-origin: left;
+  }
+}
+
+@utility btn-primario {
+  background: var(--color-fg);
+  color: var(--color-paper-raised);
+  --btn-cortina: var(--color-signal);
+}
+
+@utility btn-secundario {
+  border: 1px solid var(--color-line-strong);
+  color: var(--color-fg);
+  --btn-cortina: var(--color-fg);
+  &:hover {
+    color: var(--color-paper-raised);
+    border-color: var(--color-fg);
+  }
+}
+
+/* Subrayado que se traza al pasar el cursor. */
+@utility enlace {
+  background-image: linear-gradient(currentColor, currentColor);
+  background-size: 0% 1px;
+  background-position: 0 100%;
+  background-repeat: no-repeat;
+  transition: background-size 0.5s var(--ease-out-expo);
+  &:hover,
+  &:focus-visible {
+    background-size: 100% 1px;
+  }
 }
 
 /* --------------------------------------------------------------------------
-   Revelado al hacer scroll
-   Estado inicial en CSS + una clase que añade un IntersectionObserver. Sustituye
-   a framer-motion: mismo efecto, sin JavaScript de animación en el cliente.
+   Revelado
+
+   Los bloques entran con una leve inclinación en perspectiva, como una lámina
+   que se apoya sobre la mesa. Los títulos salen de una ranura: se recortan
+   desde abajo mientras suben. Los trazos SVG con `.trazo` se dibujan.
    -------------------------------------------------------------------------- */
 
 [data-reveal] {
   opacity: 0;
-  transform: translate3d(0, 18px, 0);
+  transform: perspective(1400px) rotateX(10deg) translate3d(0, 28px, 0);
+  transform-origin: 50% 0%;
   transition:
-    opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1),
-    transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    opacity 0.9s var(--ease-out-expo),
+    transform 1.1s var(--ease-out-expo);
   transition-delay: var(--reveal-delay, 0ms);
 }
 
 [data-reveal].is-visible {
   opacity: 1;
-  transform: translate3d(0, 0, 0);
+  transform: none;
 }
 
-/* Entrada del hero: se dispara al montar, sin esperar al observer */
-@keyframes rise-in {
+[data-reveal] .ranura {
+  clip-path: inset(0 0 100% 0);
+  transform: translate3d(0, 0.35em, 0);
+  transition:
+    clip-path 1.1s var(--ease-out-expo),
+    transform 1.1s var(--ease-out-expo);
+  transition-delay: calc(var(--reveal-delay, 0ms) + 80ms);
+}
+[data-reveal].is-visible .ranura {
+  clip-path: inset(0 0 -0.25em 0);
+  transform: none;
+}
+
+[data-reveal] .trazo {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  transition: stroke-dashoffset 1.6s var(--ease-out-expo);
+  transition-delay: calc(var(--reveal-delay, 0ms) + var(--trazo-delay, 200ms));
+}
+[data-reveal].is-visible .trazo {
+  stroke-dashoffset: 0;
+}
+
+/* Línea vertical que se traza de arriba abajo (columna de la comparativa). */
+[data-reveal] .linea-y {
+  transform: scaleY(0);
+  transform-origin: 50% 0;
+  transition: transform 1.2s var(--ease-out-expo);
+  transition-delay: calc(var(--reveal-delay, 0ms) + var(--trazo-delay, 200ms));
+}
+[data-reveal].is-visible .linea-y {
+  transform: none;
+}
+
+/* Preguntas frecuentes: la respuesta se despliega en vez de aparecer de golpe.
+   Sin soporte de `::details-content`, el <details> abre de forma normal. */
+:root {
+  interpolate-size: allow-keywords;
+}
+.pregunta::details-content {
+  block-size: 0;
+  overflow: clip;
+  transition:
+    block-size 0.6s var(--ease-out-expo),
+    content-visibility 0.6s allow-discrete;
+}
+.pregunta[open]::details-content {
+  block-size: auto;
+}
+
+/* Entrada del hero, al montar. */
+@keyframes sube {
   from {
     opacity: 0;
-    transform: translate3d(0, 22px, 0);
+    clip-path: inset(0 0 100% 0);
+    transform: translate3d(0, 0.4em, 0);
   }
   to {
     opacity: 1;
-    transform: translate3d(0, 0, 0);
+    clip-path: inset(0 0 -0.25em 0);
+    transform: none;
   }
 }
-
-.animate-rise {
+.animate-sube {
   opacity: 0;
-  animation: rise-in 0.7s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-  animation-delay: var(--rise-delay, 0ms);
+  animation: sube 1.2s var(--ease-out-expo) forwards;
+  animation-delay: var(--d, 0ms);
 }
 
-/* --------------------------------------------------------------------------
-   Tarjetas con foco de luz
-   El degradado sigue al cursor mediante variables CSS que el JS actualiza
-   dentro de un requestAnimationFrame — sin re-render de React por movimiento.
-   -------------------------------------------------------------------------- */
-
-.spotlight {
-  position: relative;
-  isolation: isolate;
-}
-
-.spotlight::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background: radial-gradient(
-    340px circle at var(--spot-x, 50%) var(--spot-y, 50%),
-    rgba(59, 130, 246, 0.13),
-    transparent 68%
-  );
-  opacity: 0;
-  transition: opacity 0.3s ease;
-  pointer-events: none;
-  z-index: -1;
-}
-
-.spotlight:hover::before {
-  opacity: 1;
-}
-
-/* --------------------------------------------------------------------------
-   Marquesina de capacidades
-   -------------------------------------------------------------------------- */
-
-.marquee-track {
-  display: flex;
-  width: max-content;
-  gap: 0.75rem;
-  will-change: transform;
-}
-
-@keyframes marquee-left {
-  from {
-    transform: translate3d(0, 0, 0);
-  }
+@keyframes traza {
   to {
-    transform: translate3d(-50%, 0, 0);
+    stroke-dashoffset: 0;
   }
 }
-@keyframes marquee-right {
-  from {
-    transform: translate3d(-50%, 0, 0);
-  }
+.animate-traza {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: traza 2.4s var(--ease-out-expo) forwards;
+  animation-delay: var(--d, 0ms);
+}
+
+@keyframes gira {
   to {
-    transform: translate3d(0, 0, 0);
+    transform: rotate(360deg);
   }
 }
-
-.animate-marquee-left {
-  animation: marquee-left 42s linear infinite;
-}
-.animate-marquee-right {
-  animation: marquee-right 42s linear infinite;
-}
-
-.marquee-row:hover .animate-marquee-left,
-.marquee-row:hover .animate-marquee-right {
-  animation-play-state: paused;
-}
-
-.marquee-fade {
-  -webkit-mask-image: linear-gradient(
-    to right,
-    transparent,
-    #000 8%,
-    #000 92%,
-    transparent
-  );
-  mask-image: linear-gradient(
-    to right,
-    transparent,
-    #000 8%,
-    #000 92%,
-    transparent
-  );
+.animate-gira {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: gira 60s linear infinite;
 }
 
 /* --------------------------------------------------------------------------
-   Sección de contacto
+   Hero con recorrido
 
-   El resplandor va a ancho completo de la sección y no dentro de la caja de
-   72rem. Anclado al contenedor, el degradado arrancaba de golpe justo en su
-   borde izquierdo y dejaba una costura vertical bien visible en pantallas
-   anchas: se veía el rectángulo, no la luz.
+   `ParticleField` escribe `--p` (0–1) en la sección. El texto se retira en la
+   primera mitad; los diferenciadores aparecen cuando la estructura ya está
+   ordenada. El lienzo se desplaza al centro a medida que se ordena.
    -------------------------------------------------------------------------- */
 
-.halo-contacto {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 0;
-  height: 42rem;
-  pointer-events: none;
-
-  /* Un solo tono de marca. El punto de cian que había aquí viraba a verde al
-     mezclarse con el navy del fondo y chocaba con el azul del resto de la
-     sección. */
-  background: radial-gradient(
-    52% 58% at 26% 46%,
-    rgba(37, 99, 235, 0.15),
-    transparent 72%
-  );
-
-  /* Desvanecido por arriba y por abajo.
-     Antes el halo empezaba por encima del borde de la sección, y como la
-     sección recorta su contenido, el degradado se cortaba en seco y dejaba una
-     raya horizontal de lado a lado justo donde empieza "Hablemos". Con la
-     máscara, el degradado nace y muere dentro de la sección sin ningún canto. */
-  -webkit-mask-image: linear-gradient(
-    to bottom,
-    transparent 0%,
-    #000 26%,
-    #000 68%,
-    transparent 100%
-  );
-  mask-image: linear-gradient(
-    to bottom,
-    transparent 0%,
-    #000 26%,
-    #000 68%,
-    transparent 100%
-  );
+.hero-copia {
+  opacity: clamp(0, calc(1.6 - var(--p, 0) * 3.2), 1);
+  transform: translate3d(0, calc(var(--p, 0) * -9vh), 0);
 }
-
-/* Panel del formulario.
-   Antes era un color plano (`ink-900`) y se leía como una losa gris sobre el
-   navy del fondo. Ahora el color se desvanece en diagonal, de más claro arriba
-   a la izquierda a más oscuro abajo a la derecha, con un tinte azul de marca en
-   la esquina donde nace la luz de la sección. */
-.panel-contacto {
-  position: relative;
-  background:
-    radial-gradient(
-      128% 100% at 0% 0%,
-      rgba(37, 99, 235, 0.16),
-      transparent 55%
-    ),
-    linear-gradient(
-      158deg,
-      var(--color-ink-850) 0%,
-      var(--color-ink-900) 46%,
-      #05080f 100%
-    );
-  border: 1px solid var(--color-line);
-  overflow: hidden;
+.hero-prueba {
+  opacity: clamp(0, calc((var(--p, 0) - 0.55) * 4), 1);
+  transform: translate3d(0, calc((1 - clamp(0, calc((var(--p, 0) - 0.55) * 4), 1)) * 3rem), 0);
 }
-
-/* Filo superior iluminado: separa el panel del fondo sin engrosar el borde. */
-.panel-contacto::before {
-  content: "";
-  position: absolute;
-  inset: 0 0 auto;
-  height: 1px;
-  background: linear-gradient(
-    90deg,
-    transparent,
-    rgba(148, 176, 224, 0.3) 32%,
-    rgba(34, 211, 238, 0.26) 68%,
-    transparent
-  );
+.hero-lienzo {
+  transform: translate3d(calc(var(--p, 0) * var(--hero-shift, 0%)), 0, 0)
+    scale(calc(1 + var(--p, 0) * 0.08));
 }
-
-/* --------------------------------------------------------------------------
-   Rail horizontal del proceso
-
-   El rail sale de la caja de 72rem y sangra hasta el borde derecho de la
-   pantalla. Su padding izquierdo reproduce el borde izquierdo de la caja de
-   contenido y, a partir de `lg`, le suma tres columnas de doce: así el rail
-   arranca desplazado respecto a su encabezado en vez de alineado con él, que
-   es lo que obliga al ojo a moverse en horizontal.
-
-   En móvil el `max()` cae en el valor mínimo y el rail queda alineado con el
-   resto del contenido, que es lo correcto para un carrusel.
-   -------------------------------------------------------------------------- */
-
-.rail-start {
-  padding-left: max(1.25rem, calc((100vw - 72rem) / 2 + 2rem));
-}
-
 @media (min-width: 1024px) {
-  .rail-start {
-    padding-left: max(2rem, calc((100vw - 72rem) / 2 + 2rem + 16rem));
+  .hero-lienzo {
+    --hero-shift: -22%;
   }
 }
+.hero-indicador {
+  opacity: clamp(0, calc(1 - var(--p, 0) * 6), 1);
+}
 
-/* La barra de scroll del rail se oculta: el corte del último paso ya indica
-   que hay más contenido a la derecha. */
+/* --------------------------------------------------------------------------
+   Rail del proceso: la línea de avance se dibuja con el scroll.
+   Donde no hay `animation-timeline`, la línea aparece completa.
+   -------------------------------------------------------------------------- */
+
 .rail-scroller {
   scrollbar-width: none;
 }
@@ -434,16 +452,88 @@ body {
   display: none;
 }
 
-/* Número de paso contorneado: pesa en la composición sin robarle contraste al
-   texto que sí hay que leer. Es decorativo — la numeración real la aporta el
-   elemento <ol>. */
-.numero-contorno {
-  color: transparent;
-  -webkit-text-stroke: 1px rgba(148, 176, 224, 0.38);
+@keyframes avance {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+.rail-avance {
+  transform-origin: left;
+}
+/* La línea de tiempo se declara en la sección (`--proceso`) y no con
+   `view()`: el rail es un contenedor de scroll horizontal, y `view()` tomaría
+   ese contenedor como referencia en vez de la página. */
+@supports (animation-timeline: --a) {
+  .rail-avance {
+    animation: avance linear both;
+    animation-timeline: --proceso;
+    animation-range: entry 25% cover 60%;
+  }
 }
 
 /* --------------------------------------------------------------------------
-   Micro-animaciones puntuales
+   Dispositivo de Cerquita: un teléfono en perspectiva que sigue al cursor.
+   El giro lo escribe JS en `--rx` / `--ry`; el resto es CSS.
+   -------------------------------------------------------------------------- */
+
+.escena {
+  perspective: 1600px;
+}
+.dispositivo {
+  transform-style: preserve-3d;
+  transform: rotateX(var(--rx, 8deg)) rotateY(var(--ry, -18deg)) rotateZ(2deg);
+  transition: transform 0.9s var(--ease-out-expo);
+}
+.dispositivo-capa {
+  transform: translateZ(var(--z, 0px));
+}
+
+@keyframes estado-activo {
+  0%,
+  100% {
+    background-color: var(--color-paper-raised);
+    color: var(--color-fg-muted);
+  }
+  8%,
+  24% {
+    background-color: var(--color-fg);
+    color: var(--color-paper-raised);
+  }
+  32% {
+    background-color: var(--color-paper-raised);
+    color: var(--color-fg-muted);
+  }
+}
+.estado {
+  animation: estado-activo 8s var(--ease-out-expo) infinite;
+  animation-delay: var(--d, 0s);
+}
+
+@keyframes barra-estado {
+  0% {
+    transform: scaleX(0);
+  }
+  92%,
+  100% {
+    transform: scaleX(1);
+  }
+}
+.barra-estado {
+  transform-origin: left;
+  animation: barra-estado 8s linear infinite;
+}
+
+/* Número contorneado del proceso. Decorativo: la numeración real es el <ol>. */
+@utility numero-contorno {
+  color: transparent;
+  -webkit-text-stroke: 1px var(--color-fg);
+}
+
+/* --------------------------------------------------------------------------
+   Micro-animaciones del asistente
    -------------------------------------------------------------------------- */
 
 @keyframes pulse-ring {
@@ -451,26 +541,18 @@ body {
     transform: scale(0.9);
     opacity: 0.7;
   }
-  70% {
-    transform: scale(1.6);
-    opacity: 0;
-  }
+  70%,
   100% {
-    transform: scale(1.6);
+    transform: scale(1.8);
     opacity: 0;
   }
 }
-
 .animate-pulse-ring {
   animation: pulse-ring 2.6s cubic-bezier(0.4, 0, 0.6, 1) infinite;
 }
 
-/* Entrada de la respuesta del asistente: cada letra se desvanece al aparecer,
-   escalonada respecto a la anterior.
-
-   Solo se anima `opacity`, sin `transform`, y es a propósito: `transform` no
-   tiene efecto sobre elementos en línea, y pasar cada letra a `inline-block`
-   introduciría puntos de corte de línea dentro de las palabras. */
+/* Solo `opacity`: `transform` no afecta a elementos en línea, y pasar cada
+   letra a `inline-block` metería cortes de línea dentro de las palabras. */
 @keyframes letra-entra {
   from {
     opacity: 0;
@@ -479,7 +561,6 @@ body {
     opacity: 1;
   }
 }
-
 .chat-letra {
   animation: letra-entra 280ms ease both;
 }
@@ -496,84 +577,12 @@ body {
     opacity: 1;
   }
 }
-
 .typing-dot {
   animation: typing-dot 1.2s ease-in-out infinite;
 }
 
 /* --------------------------------------------------------------------------
-   Animaciones de los iconos 3D
-   Solo transform y opacity, para que corran en el compositor. Los iconos que
-   las usan quedan además pausados por el navegador cuando salen de pantalla.
-   -------------------------------------------------------------------------- */
-
-@keyframes float-slow {
-  0%,
-  100% {
-    transform: translate3d(0, 0, 0) rotate(0deg);
-  }
-  50% {
-    transform: translate3d(0, -18px, 0) rotate(5deg);
-  }
-}
-
-@keyframes float-slower {
-  0%,
-  100% {
-    transform: translate3d(0, 0, 0) rotate(0deg);
-  }
-  50% {
-    transform: translate3d(0, 15px, 0) rotate(-6deg);
-  }
-}
-
-@keyframes spin-slow {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-@keyframes pulse-glow {
-  0%,
-  100% {
-    opacity: 0.6;
-  }
-  50% {
-    opacity: 1;
-  }
-}
-
-@keyframes compass-settle {
-  0%,
-  100% {
-    transform: rotate(-10deg);
-  }
-  50% {
-    transform: rotate(10deg);
-  }
-}
-
-.animate-float-slow {
-  animation: float-slow 9s ease-in-out infinite;
-}
-.animate-float-slower {
-  animation: float-slower 12s ease-in-out infinite;
-}
-.animate-spin-slow {
-  animation: spin-slow 26s linear infinite;
-}
-.animate-pulse-glow {
-  animation: pulse-glow 4s ease-in-out infinite;
-}
-.animate-compass-settle {
-  animation: compass-settle 4.5s ease-in-out infinite;
-}
-
-/* --------------------------------------------------------------------------
-   Accesibilidad: respetar la preferencia de menos movimiento
+   Accesibilidad: menos movimiento
    -------------------------------------------------------------------------- */
 
 @media (prefers-reduced-motion: reduce) {
@@ -589,18 +598,36 @@ body {
     transition-duration: 0.01ms !important;
   }
 
-  [data-reveal] {
+  [data-reveal],
+  [data-reveal] .ranura {
     opacity: 1;
     transform: none;
+    clip-path: none;
   }
-
-  .animate-rise {
+  [data-reveal] .trazo,
+  .animate-traza {
+    stroke-dashoffset: 0;
+  }
+  [data-reveal] .linea-y {
+    transform: none;
+  }
+  .animate-sube {
     opacity: 1;
+    clip-path: none;
+    transform: none;
   }
-
-  /* La regla global de arriba acorta la duración pero no el `animation-delay`,
-     así que sin esto las letras seguirían apareciendo escalonadas —justo el
-     movimiento que se pide evitar. */
+  .animate-gira,
+  .estado,
+  .barra-estado {
+    animation: none;
+  }
+  .barra-estado {
+    transform: scaleX(1);
+  }
+  .rail-avance {
+    animation: none;
+    transform: none;
+  }
   .chat-letra {
     animation: none;
     opacity: 1;

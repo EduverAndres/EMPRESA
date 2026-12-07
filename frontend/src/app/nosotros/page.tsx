@@ -3,8 +3,8 @@ import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import CTA from "@/components/CTA";
 import MissionVision from "@/components/MissionVision";
-import Reveal from "@/components/Reveal";
-import SectionKicker from "@/components/SectionKicker";
+import Visor from "@/components/Visor";
+import ParticleField from "@/components/ParticleField";
 import { siteConfig } from "@/lib/site-config";
 
 export const metadata: Metadata = {
@@ -23,24 +23,35 @@ export default function NosotrosPage() {
     <>
       <Navbar />
       <main className="flex-1">
-        <section className="relative px-5 pt-32 pb-14 sm:px-8 sm:pt-40 sm:pb-20">
-          <div className="mx-auto max-w-6xl">
-            <Reveal className="max-w-2xl">
-              <SectionKicker className="mb-4">Nuestro rumbo</SectionKicker>
-              <h1 className="font-display text-titulo-seccion font-semibold text-white">
+        <section className="relative pt-28 pb-16 sm:pt-36 sm:pb-24">
+          <div className="contenedor grid items-center gap-12 lg:grid-cols-12 lg:gap-8">
+            <div className="lg:col-span-7">
+              <p className="animate-sube text-kicker font-medium text-fg-muted">Nuestro rumbo</p>
+              <h1
+                className="animate-sube font-display mt-5 text-titulo-seccion font-normal text-balance text-fg"
+                style={{ "--d": "120ms" } as React.CSSProperties}
+              >
                 Un rumbo claro detrás de cada línea de código
               </h1>
-              <p className="mt-5 text-entrada text-fg-muted">
+              <p
+                className="animate-sube mt-6 max-w-[46ch] text-pretty text-entrada text-fg-muted"
+                style={{ "--d": "220ms" } as React.CSSProperties}
+              >
                 En {siteConfig.name} trabajamos con un propósito y una dirección
                 definidos: construir software que genere valor real para quienes
                 confían en nosotros.
               </p>
-            </Reveal>
+            </div>
+            <div className="lg:col-span-4 lg:col-start-9">
+              <Visor className="aspect-square">
+                <ParticleField from="caos" to="anillos" mode="reveal" count={1800} scale={0.82} />
+              </Visor>
+            </div>
           </div>
         </section>
 
-        <section className="relative px-5 pb-24 sm:px-8 sm:pb-32">
-          <div className="mx-auto max-w-6xl">
+        <section className="relative pb-24 sm:pb-32">
+          <div className="contenedor">
             <MissionVision />
           </div>
         </section>

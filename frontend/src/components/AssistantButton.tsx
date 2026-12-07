@@ -1,6 +1,5 @@
 "use client";
 
-import { Sparkles } from "lucide-react";
 import { ABRIR_CHAT_EVENT } from "@/lib/chat-events";
 
 /**
@@ -8,8 +7,7 @@ import { ABRIR_CHAT_EVENT } from "@/lib/chat-events";
  *
  * Es un `<button>` y no un enlace porque no navega a ningún sitio; así se
  * comporta como espera el teclado (Enter y Espacio) y los lectores de pantalla
- * lo anuncian como lo que es. `aria-haspopup` avisa de que lo que abre es un
- * diálogo.
+ * lo anuncian como lo que es. `aria-haspopup` avisa de que abre un diálogo.
  */
 export default function AssistantButton({
   className = "",
@@ -21,9 +19,12 @@ export default function AssistantButton({
       type="button"
       aria-haspopup="dialog"
       onClick={() => window.dispatchEvent(new CustomEvent(ABRIR_CHAT_EVENT))}
-      className={`inline-flex w-full items-center justify-center gap-2 rounded-full border border-[var(--color-line-strong)] px-7 py-3.5 text-sm font-semibold text-white/90 transition-colors hover:border-brand-500/50 hover:bg-white/5 sm:w-auto ${className}`}
+      className={`btn btn-secundario group ${className}`}
     >
-      <Sparkles size={15} className="text-accent-400" aria-hidden />
+      <span aria-hidden className="relative flex size-2">
+        <span className="animate-pulse-ring absolute inset-0 rounded-full bg-signal" />
+        <span className="relative size-2 rounded-full bg-signal" />
+      </span>
       Pregúntale al asistente
     </button>
   );
