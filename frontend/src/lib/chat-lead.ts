@@ -77,7 +77,7 @@ export async function enviarOportunidad(turnos: TurnoChat[]) {
   const to = process.env.CONTACT_TO_EMAIL?.trim() || siteConfig.email;
 
   try {
-    const { error } = await new Resend(apiKey).emails.send({
+    const { data, error } = await new Resend(apiKey).emails.send({
       from,
       to,
       ...(contacto.correo ? { replyTo: contacto.correo } : {}),
@@ -85,7 +85,18 @@ export async function enviarOportunidad(turnos: TurnoChat[]) {
       html,
       text,
     });
-    if (error) console.error("[chat] Resend rechazó el aviso de oportunidad:", error.message);
+    if (error) {
+      console.error("[chat] Resend rechazó el aviso de oportunidad:", {
+        name: error.name,
+        message: error.message,
+        from,
+        to,
+      });
+    } else {
+      // Deja rastro en los logs de Vercel: así se puede confirmar que el aviso
+      // salió, y buscarlo por id en el panel de Resend.
+      console.info("[chat] Oportunidad enviada al equipo", data?.id);
+    }
   } catch (err) {
     console.error("[chat] No se pudo enviar el aviso de oportunidad:", err);
   }
