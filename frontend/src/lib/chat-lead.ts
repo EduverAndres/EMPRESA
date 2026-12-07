@@ -1,6 +1,5 @@
-import { Resend } from "resend";
 import { renderContactEmail } from "./contact-email";
-import { siteConfig } from "./site-config";
+import { enviarCorreo } from "./correo";
 
 /**
  * Oportunidades que llegan por el chat.
@@ -54,39 +53,24 @@ export async function enviarOportunidad(turnos: TurnoChat[]) {
   const contacto = extraerContacto(ultimo.text);
   if (!contacto) return;
 
-  const apiKey = process.env.RESEND_API_KEY?.trim();
-  if (!apiKey) {
-    console.error("[chat] Un visitante dejó sus datos pero falta RESEND_API_KEY: no se pudo avisar al equipo.");
-    return;
-  }
-
   const nombre = extraerNombre(turnos) || "Visitante del chat";
-  const transcripcion = turnos
-    .map((t) => `${t.role === "user" ? "Visitante" : "Asistente"}: ${t.text}`)
-    .join("\n\n");
 
   const { html, text } = renderContactEmail({
     name: nombre,
-    email: contacto.correo || "(no lo dio)",
-    phone: contacto.telefono || "(no lo dio)",
-    message: `Llegó por el asistente del sitio. Conversación completa:\n\n${transcripcion}`,
+    email: contacto.correo,
+    phone: contacto.telefono,
+    message: "",
+    origen: "chat",
+    conversacion: turnos,
   });
 
-  const from =
-    process.env.CONTACT_FROM_EMAIL?.trim() || `${siteConfig.name} <onboarding@resend.dev>`;
-  const to = process.env.CONTACT_TO_EMAIL?.trim() || siteConfig.email;
-
-  try {
-    const { error } = await new Resend(apiKey).emails.send({
-      from,
-      to,
-      ...(contacto.correo ? { replyTo: contacto.correo } : {}),
-      subject: `Oportunidad desde el chat: ${nombre}`,
-      html,
-      text,
-    });
-    if (error) console.error("[chat] Resend rechazó el aviso de oportunidad:", error.message);
-  } catch (err) {
-    console.error("[chat] No se pudo enviar el aviso de oportunidad:", err);
-  }
+  // El remitente, los reintentos y los logs viven en `lib/correo.ts`. Si sale
+  // bien, en los logs de Vercel queda "[chat] Correo enviado <id>".
+  await enviarCorreo({
+    asunto: `Oportunidad desde el chat: ${nombre}`,
+    html,
+    text,
+    responderA: contacto.correo || undefined,
+    origen: "[chat]",
+  });
 }

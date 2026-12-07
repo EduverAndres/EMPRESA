@@ -4,8 +4,7 @@ import { enviarOportunidad } from "@/lib/chat-lead";
 import { rateLimit } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
-// Nemotron Ultra es un modelo grande (550B): una respuesta completa puede
-// tardar 20-40 s. Sin esto, Vercel cortaría la función a los 10-15 s.
+// Margen para respuestas largas o un modelo lento; lo normal es 1-4 s.
 export const maxDuration = 60;
 
 interface ChatMessage {
@@ -15,20 +14,37 @@ interface ChatMessage {
 
 const MAX_MESSAGE_LENGTH = 1000;
 const MAX_HISTORY = 12;
-const MODEL = process.env.NVIDIA_MODEL || "nvidia/nemotron-3-ultra-550b-a55b";
 /**
- * Modelo de respaldo. Nemotron Ultra (550B) en el endpoint alojado de NVIDIA
- * tiene una latencia muy irregular: en pruebas respondió en 20 s y, minutos
- * después, no llegó a responder en 90 s. Si el principal no empieza a
- * contestar en `PRIMARY_WAIT_MS`, o falla, se pasa a este. `off` lo desactiva.
+ * Modelos, elegidos por latencia medida en el endpoint alojado de NVIDIA
+ * (diciembre de 2026, prompt real de ~1.500 tokens):
+ *  - Super 120B: primera palabra en ~0,8 s, respuesta completa en ~1,2 s.
+ *  - Lightning 30B: primera palabra en ~0,5 s, completa en 3-4 s.
+ *  - Ultra 550B: primera palabra en 12 s en el mejor caso y, en 2 de 3
+ *    intentos, sin respuesta en 60 s. No sirve para un chat en vivo.
+ * `NVIDIA_MODEL` y `NVIDIA_FALLBACK_MODEL` los sobrescriben; `off` desactiva
+ * el respaldo.
  */
+const MODEL = process.env.NVIDIA_MODEL?.trim() || "nvidia/nemotron-3.5-super-vl-120b-a12b";
 const FALLBACK_MODEL = (() => {
   const v = (process.env.NVIDIA_FALLBACK_MODEL || "nvidia/nemotron-3.5-lightning-30b-a3b").trim();
-  return v.toLowerCase() === "off" ? "" : v;
+  return v.toLowerCase() === "off" || v === MODEL ? "" : v;
 })();
 const NVIDIA_URL = "https://integrate.api.nvidia.com/v1/chat/completions";
-const UPSTREAM_TIMEOUT_MS = 55_000;
-const PRIMARY_WAIT_MS = 15_000;
+/** Límite de toda la respuesta, transmisión incluida. */
+const UPSTREAM_TIMEOUT_MS = 45_000;
+/**
+ * Si el principal no ha dado la primera palabra en este tiempo, se lanza el
+ * respaldo en paralelo y se queda la respuesta que llegue antes. Se mide la
+ * primera palabra y no las cabeceras: un modelo saturado puede abrir la
+ * conexión enseguida y luego tardar en escribir.
+ */
+const HEDGE_MS = 2_500;
+
+class ErrorHttp extends Error {
+  constructor(public status: number, detalle: string) {
+    super(detalle);
+  }
+}
 
 // Respuestas de reserva cuando el modelo termina sin producir texto. Van
 // dentro del propio flujo y no como error HTTP: para cuando se sabe que no hay
@@ -106,64 +122,190 @@ export async function POST(request: Request) {
     })),
   ];
 
+  const cuerpo = (model: string) =>
+    JSON.stringify({
+      model,
+      stream: true,
+      temperature: 0.7,
+      top_p: 0.95,
+      // Un chat se lee como un mensaje de WhatsApp: corto. Además acota el
+      // tiempo total de cada respuesta.
+      max_tokens: 220,
+      // Sin razonamiento visible: el modelo contesta directamente. Con él
+      // activo, la respuesta tarda bastante más y gasta tokens en un texto
+      // (`reasoning_content`) que el visitante nunca ve.
+      chat_template_kwargs: { enable_thinking: false },
+      messages: historial,
+    });
+
   /**
-   * Pide la respuesta a un modelo. `esperaMaxima` limita solo el tiempo hasta
-   * que llegan las cabeceras; una vez empieza a transmitir, manda el límite
-   * global de `abortar`.
+   * Abre la respuesta de un modelo como una secuencia de fragmentos de texto.
+   * Lanza `ErrorHttp` si NVIDIA rechaza la petición. Al terminar, `estado`
+   * dice si el filtro de contenido cortó la respuesta.
    */
-  const pedir = async (model: string, esperaMaxima: number) => {
-    const local = new AbortController();
-    const cortar = () => local.abort();
-    abortar.signal.addEventListener("abort", cortar);
-    const espera = setTimeout(cortar, esperaMaxima);
-    try {
-      return await fetch(NVIDIA_URL, {
+  type Intento = {
+    modelo: string;
+    control: AbortController;
+    textos: AsyncGenerator<string>;
+    primero: Promise<IteratorResult<string>>;
+    estado: { bloqueado: boolean };
+    fallo?: unknown;
+  };
+
+  const iniciar = (modelo: string): Intento => {
+    const control = new AbortController();
+    abortar.signal.addEventListener("abort", () => control.abort());
+    const estado = { bloqueado: false };
+
+    const textos = (async function* () {
+      const res = await fetch(NVIDIA_URL, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
           Authorization: `Bearer ${apiKey}`,
           Accept: "text/event-stream",
         },
-        body: JSON.stringify({
-          model,
-          stream: true,
-          temperature: 0.6,
-          top_p: 0.95,
-          max_tokens: 320,
-          // Sin razonamiento visible: el modelo contesta directamente. Con él
-          // activo, la respuesta tarda bastante más y gasta tokens en un texto
-          // (`reasoning_content`) que el visitante nunca ve.
-          chat_template_kwargs: { enable_thinking: false },
-          messages: historial,
-        }),
-        signal: local.signal,
+        body: cuerpo(modelo),
+        signal: control.signal,
       });
-    } finally {
-      clearTimeout(espera);
-    }
+      if (!res.ok || !res.body) {
+        const data = await res.json().catch(() => null);
+        const detalle =
+          data?.error?.message ?? data?.detail ?? data?.title ?? `HTTP ${res.status}`;
+        throw new ErrorHttp(res.status, String(detalle));
+      }
+
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let pendiente = "";
+      try {
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          // Se normaliza CRLF a "\n" antes de buscar el corte entre eventos.
+          pendiente += decoder.decode(value, { stream: true }).replace(/\r\n/g, "\n");
+
+          // Los eventos SSE se separan por una línea en blanco. Un fragmento
+          // puede cortar un evento por la mitad: lo que quede sin cerrar se
+          // guarda para la siguiente vuelta.
+          let corte: number;
+          while ((corte = pendiente.indexOf("\n\n")) !== -1) {
+            const evento = pendiente.slice(0, corte);
+            pendiente = pendiente.slice(corte + 2);
+            for (const linea of evento.split("\n")) {
+              if (!linea.startsWith("data:")) continue;
+              const carga = linea.slice(5).trim();
+              if (!carga || carga === "[DONE]") continue;
+              let dato: {
+                choices?: { finish_reason?: string | null; delta?: { content?: string | null } }[];
+              };
+              try {
+                dato = JSON.parse(carga);
+              } catch {
+                continue;
+              }
+              // Formato OpenAI: el texto llega en `choices[0].delta.content`;
+              // `reasoning_content` se ignora a propósito.
+              const eleccion = dato.choices?.[0];
+              if (eleccion?.finish_reason === "content_filter") estado.bloqueado = true;
+              // El widget muestra texto plano: se quitan los asteriscos de
+              // negrita que algunos modelos añaden aunque se les pida no usarlos.
+              const texto = (eleccion?.delta?.content ?? "").replace(/\*+/g, "");
+              if (texto) yield texto;
+            }
+          }
+        }
+      } finally {
+        reader.releaseLock();
+      }
+    })();
+
+    return { modelo, control, textos, primero: textos.next(), estado };
   };
 
-  let upstream: Response;
-  let modelo = MODEL;
+  /**
+   * Carrera hasta la primera palabra. Empieza el principal; el respaldo entra
+   * si el principal falla o tarda más de `HEDGE_MS`. Gana el primero que
+   * escribe algo (o que termina sin texto, que también es una respuesta).
+   */
+  const intentos: Intento[] = [iniciar(MODEL)];
+  let respaldoLanzado = !FALLBACK_MODEL;
+  const lanzarRespaldo = () => {
+    if (respaldoLanzado) return;
+    respaldoLanzado = true;
+    intentos.push(iniciar(FALLBACK_MODEL));
+  };
+  let relojHedge: ReturnType<typeof setTimeout> | undefined;
+  const hedge = new Promise<"hedge">((r) => {
+    relojHedge = setTimeout(() => r("hedge"), HEDGE_MS);
+  });
+
+  let ganador: Intento;
+  let primero: IteratorResult<string>;
   try {
-    try {
-      upstream = await pedir(MODEL, FALLBACK_MODEL ? PRIMARY_WAIT_MS : UPSTREAM_TIMEOUT_MS);
-      const recuperable =
-        upstream.status === 429 || upstream.status === 404 || upstream.status >= 500;
-      if (FALLBACK_MODEL && !upstream.ok && recuperable) {
-        await upstream.body?.cancel();
-        throw new Error(`HTTP ${upstream.status}`);
+    while (true) {
+      const vivos = intentos.filter((x) => x.fallo === undefined);
+      if (vivos.length === 0) throw intentos[intentos.length - 1].fallo;
+
+      const r = await Promise.race<
+        "hedge" | { x: Intento; v?: IteratorResult<string>; e?: unknown }
+      >([
+        ...vivos.map((x) =>
+          x.primero.then(
+            (v) => ({ x, v }),
+            (e) => ({ x, e: e ?? new Error("fallo") })
+          )
+        ),
+        ...(respaldoLanzado ? [] : [hedge]),
+      ]);
+
+      if (r === "hedge") {
+        lanzarRespaldo();
+        continue;
       }
-    } catch (err) {
-      if (!FALLBACK_MODEL || abortar.signal.aborted) throw err;
-      console.warn(
-        `[chat] ${MODEL} no respondió a tiempo o falló (${err instanceof Error ? err.message : err}); se usa ${FALLBACK_MODEL}.`
-      );
-      modelo = FALLBACK_MODEL;
-      upstream = await pedir(FALLBACK_MODEL, UPSTREAM_TIMEOUT_MS);
+      if (r.e !== undefined) {
+        r.x.fallo = r.e;
+        if (!(r.e instanceof DOMException)) {
+          console.warn(
+            `[chat] ${r.x.modelo} falló (${r.e instanceof Error ? r.e.message : r.e}).`
+          );
+        }
+        // 401/403: la clave es mala para todos los modelos; no tiene sentido
+        // probar el respaldo.
+        if (r.e instanceof ErrorHttp && (r.e.status === 401 || r.e.status === 403)) {
+          throw r.e;
+        }
+        lanzarRespaldo();
+        continue;
+      }
+      ganador = r.x;
+      primero = r.v!;
+      break;
     }
   } catch (err) {
     clearTimeout(temporizador);
+    clearTimeout(relojHedge);
+    intentos.forEach((x) => x.control.abort());
+
+    if (err instanceof ErrorHttp) {
+      console.error("[chat] NVIDIA rechazó la petición:", err.status, err.message);
+      if (err.status === 401 || err.status === 403) {
+        return NextResponse.json(
+          { error: "El asistente no está configurado correctamente. Escríbenos por WhatsApp." },
+          { status: 503 }
+        );
+      }
+      if (err.status === 429) {
+        return NextResponse.json(
+          { error: "El asistente está saturado en este momento. Intenta en unos minutos." },
+          { status: 429 }
+        );
+      }
+      return NextResponse.json(
+        { error: "No se pudo obtener respuesta. Intenta de nuevo." },
+        { status: 502 }
+      );
+    }
     if (err instanceof DOMException && err.name === "AbortError") {
       console.error("[chat] NVIDIA no respondió dentro del tiempo límite.");
       return NextResponse.json(
@@ -178,128 +320,48 @@ export async function POST(request: Request) {
     );
   }
 
-  // Los errores se resuelven antes de empezar a transmitir: una vez enviado el
-  // primer byte del cuerpo ya no se puede cambiar el código de estado.
-  if (!upstream.ok) {
-    clearTimeout(temporizador);
-    const data = await upstream.json().catch(() => null);
-    const detalle =
-      data?.error?.message ?? data?.detail ?? data?.title ?? `HTTP ${upstream.status}`;
-    console.error("[chat] NVIDIA rechazó la petición:", upstream.status, detalle);
-
-    if (upstream.status === 401 || upstream.status === 403) {
-      return NextResponse.json(
-        { error: "El asistente no está configurado correctamente. Escríbenos por WhatsApp." },
-        { status: 503 }
-      );
+  // Hay ganador: se cancela el resto para no gastar cuota.
+  clearTimeout(relojHedge);
+  for (const x of intentos) {
+    if (x !== ganador) {
+      x.control.abort();
+      x.primero.catch(() => {});
     }
-    if (upstream.status === 429) {
-      return NextResponse.json(
-        { error: "El asistente está saturado en este momento. Intenta en unos minutos." },
-        { status: 429 }
-      );
-    }
-    if (upstream.status === 404) {
-      console.error(
-        `[chat] El modelo "${modelo}" no existe o no está disponible para esta clave.`
-      );
-    }
-
-    return NextResponse.json(
-      { error: "No se pudo obtener respuesta. Intenta de nuevo." },
-      { status: 502 }
-    );
   }
-
-  if (!upstream.body) {
-    clearTimeout(temporizador);
-    return NextResponse.json(
-      { error: "No se pudo obtener respuesta. Intenta de nuevo." },
-      { status: 502 }
-    );
+  if (ganador.modelo !== MODEL) {
+    console.warn(`[chat] Respondió el respaldo ${ganador.modelo}.`);
   }
 
   const encoder = new TextEncoder();
-  const decoder = new TextDecoder();
 
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {
-      const reader = upstream.body!.getReader();
-      let pendiente = "";
       let huboTexto = false;
-      let bloqueado = false;
-
       try {
-        while (true) {
-          const { done, value } = await reader.read();
-          if (done) break;
-
-          // Se normaliza CRLF a "\n" antes de buscar el corte entre eventos:
-          // si el servidor usa CRLF, la búsqueda de "\n\n" no encontraría nada.
-          pendiente += decoder
-            .decode(value, { stream: true })
-            .replace(/\r\n/g, "\n");
-
-          // Los eventos SSE se separan por una línea en blanco. Un fragmento
-          // puede cortar un evento por la mitad, así que lo que quede sin
-          // cerrar se guarda para la siguiente vuelta.
-          let corte: number;
-          while ((corte = pendiente.indexOf("\n\n")) !== -1) {
-            const evento = pendiente.slice(0, corte);
-            pendiente = pendiente.slice(corte + 2);
-
-            for (const linea of evento.split("\n")) {
-              if (!linea.startsWith("data:")) continue;
-              const carga = linea.slice(5).trim();
-              if (!carga || carga === "[DONE]") continue;
-
-              let json: unknown;
-              try {
-                json = JSON.parse(carga);
-              } catch {
-                continue;
-              }
-
-              // Formato OpenAI: el texto llega en `choices[0].delta.content`.
-              // `reasoning_content` (si lo hubiera) se ignora a propósito.
-              const dato = json as {
-                choices?: {
-                  finish_reason?: string | null;
-                  delta?: { content?: string | null };
-                }[];
-              };
-
-              const eleccion = dato.choices?.[0];
-              if (eleccion?.finish_reason === "content_filter") bloqueado = true;
-              // El widget muestra texto plano: se quitan los asteriscos de
-              // negrita que algunos modelos añaden aunque se les pida no usarlos.
-              const texto = (eleccion?.delta?.content ?? "").replace(/\*+/g, "");
-
-              if (texto) {
-                huboTexto = true;
-                controller.enqueue(encoder.encode(texto));
-              }
-            }
+        if (!primero.done && primero.value) {
+          huboTexto = true;
+          controller.enqueue(encoder.encode(primero.value));
+        }
+        if (!primero.done) {
+          for await (const texto of ganador.textos) {
+            huboTexto = true;
+            controller.enqueue(encoder.encode(texto));
           }
         }
-
         // El modelo terminó sin emitir texto: filtro de seguridad o respuesta
         // vacía. Se envía el mensaje de reserva por el mismo canal.
         if (!huboTexto) {
           controller.enqueue(
-            encoder.encode(bloqueado ? SIN_TEXTO_BLOQUEADO : SIN_TEXTO_VACIO)
+            encoder.encode(ganador.estado.bloqueado ? SIN_TEXTO_BLOQUEADO : SIN_TEXTO_VACIO)
           );
         }
       } catch (err) {
         console.error("[chat] La transmisión se interrumpió:", err);
         // Si ya se envió texto no se añade nada: el visitante se queda con la
         // parte que sí llegó, que es más útil que un aviso pegado al final.
-        if (!huboTexto) {
-          controller.enqueue(encoder.encode(CORTE_INESPERADO));
-        }
+        if (!huboTexto) controller.enqueue(encoder.encode(CORTE_INESPERADO));
       } finally {
         clearTimeout(temporizador);
-        reader.releaseLock();
         controller.close();
       }
     },
