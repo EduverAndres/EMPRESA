@@ -31,6 +31,11 @@ export const preguntas = [
       "Sí. Podemos conectar tus sistemas actuales, ordenar sus datos o poner tableros e inteligencia artificial encima, sin empezar de cero.",
   },
   {
+    pregunta: "¿Usan inteligencia artificial?",
+    respuesta:
+      "Sí, de dos formas. En nuestro trabajo, la IA nos acompaña cuando la tarea lo pide (requisitos, código, pruebas, datos y documentación), siempre con una persona que revisa y decide. Y en tu negocio, la integramos donde ahorra horas: asistentes, lectura de documentos, búsqueda en tu información, predicción y automatización.",
+  },
+  {
     pregunta: "¿Con qué tecnologías trabajan?",
     respuesta:
       "Con la que pida el problema. No trabajamos atados a un lenguaje, un framework ni un proveedor de nube: elegimos según lo que necesita tu proyecto, lo que ya tienes funcionando y lo que tu equipo podrá mantener.",

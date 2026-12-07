@@ -9,6 +9,8 @@ import Diferencia from "@/components/Diferencia";
 import Nosotros from "@/components/Nosotros";
 import Condiciones from "@/components/Condiciones";
 import Preguntas from "@/components/Preguntas";
+import IATrabajo from "@/components/IATrabajo";
+import IAParaTi from "@/components/IAParaTi";
 import TechStack from "@/components/TechStack";
 import CTA from "@/components/CTA";
 import Footer from "@/components/Footer";
@@ -17,6 +19,8 @@ import Footer from "@/components/Footer";
  * Recorrido de la home:
  * 1. Para quién es (el visitante se reconoce).
  * 2. Qué hacemos: disciplinas y servicios.
+ * 2b. Inteligencia artificial: cómo trabajamos con ella (en tinta) y qué
+ *     construimos con ella para el cliente.
  * 3. Prueba: productos propios (única sección en tinta) y la comparativa.
  * 4. Cómo trabajamos y con qué.
  * 5. Confianza: quiénes somos, misión, visión, condiciones y preguntas.
@@ -31,6 +35,8 @@ export default function Home() {
         <ParaQuien />
         <Pillars />
         <Services />
+        <IATrabajo />
+        <IAParaTi />
         <Producto />
         <Diferencia />
         <Process />

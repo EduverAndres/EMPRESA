@@ -151,7 +151,7 @@ export const shapeByIcon: Record<ServiceIcon, ShapeName> = {
   web: "plano",
   mobile: "telefono",
   custom: "bloques",
-  ai: "toro",
+  ai: "nudo",
   data: "columnas",
   database: "cilindros",
   consulting: "anillos",

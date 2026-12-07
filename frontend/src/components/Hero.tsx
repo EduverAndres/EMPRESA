@@ -136,8 +136,8 @@ export default function Hero() {
               style={{ "--d": "460ms" } as React.CSSProperties}
             >
               Ya sea una idea sin empezar, un Excel que se quedó corto o un
-              sistema que no se habla con los demás: lo construimos bien y te
-              acompañamos después.
+              sistema que no se habla con los demás: lo construimos bien, con
+              inteligencia artificial donde aporta, y te acompañamos después.
             </p>
 
             <div

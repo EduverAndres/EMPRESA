@@ -44,6 +44,31 @@ Las figuras están en `src/lib/particles/shapes.ts`: `caos`, `red`, `esfera`, `b
 
 El bucle solo corre con el lienzo visible y la pestaña activa. Con `prefers-reduced-motion` se pinta la figura final sin animar. El color de las partículas se lee del lienzo, así que funciona dentro de las secciones invertidas.
 
+## Figuras de IA
+
+La IA nunca se dibuja como red neuronal (nodos unidos por líneas). Cada figura representa una función:
+
+- `nudo`: trabajo junto a la IA, como un nudo de trébol de tres hebras en una sola pieza.
+- `ondas`: asistentes, como ondas de voz.
+- `capas`: lectura de documentos, como hojas apiladas cuya última hoja ya es una tabla.
+- `prisma`: respuestas desde la información propia; un haz de preguntas entra y sale abierto.
+- `tendencia`: predicción, con una serie en cinta y un abanico punteado de escenarios.
+- `embudo`: automatización; un remolino que recibe tareas y las entrega en fila.
+
+Las figuras que se leen de frente (`prisma`, `tendencia`) usan `swing` (balanceo) en lugar de giro completo, para no quedar nunca de canto.
+
+## Calidad del lienzo
+
+- Supermuestreo: el lienzo se dibuja como mínimo a 1,5x y como máximo a 2,5x.
+- Hay un 35 % más de partículas en escritorio.
+- Los puntos tienen el borde antialiasado a un píxel exacto.
+- Desenfoque de cámara según la profundidad.
+- Los puntos de señal brillan y titilan.
+- Las figuras respiran con una onda lenta.
+- Las partículas se apartan del cursor y se tiñen de señal.
+- El scroll, el cursor y la inclinación se amortiguan de forma independiente de los FPS.
+- El avance del hero (`--p`) también se suaviza.
+
 ## Movimiento
 
 - **Un momento orquestado:** la entrada del hero (las líneas suben de una ranura y las partículas nacen de un punto) y su recorrido de scroll.
@@ -55,7 +80,7 @@ Todo respeta `prefers-reduced-motion`.
 
 ## Ritmo de la home
 
-`Hero` (con recorrido) → `ParaQuien` (tres perfiles) → `Pillars` → `Services` → `Producto` (en tinta) → `Diferencia` (tabla) → `Process` (rail a sangre) → `TechStack` (matriz de capacidades) → `Nosotros` (fundador, misión y visión) → `Condiciones` (lámina) → `Preguntas` (acordeón) → `CTA` (con los pasos tras escribir) → `Footer` (en tinta).
+`Hero` (con recorrido) → `ParaQuien` (tres perfiles) → `Pillars` → `Services` → `IATrabajo` (en tinta) → `IAParaTi` (visor interactivo) → `Producto` (en tinta) → `Diferencia` (tabla) → `Process` (rail a sangre) → `TechStack` (matriz de capacidades) → `Nosotros` (fundador, misión y visión) → `Condiciones` (lámina) → `Preguntas` (acordeón) → `CTA` (con los pasos tras escribir) → `Footer` (en tinta).
 
 Cada bloque de confianza usa un recurso distinto para que la página no repita la misma rejilla de celdas: tabla con una línea de señal que se traza (`.linea-y`), lámina con marcas de registro (solo para zonas de acuerdo: condiciones y formulario) y `<details>` nativo que se despliega con `::details-content`.
 

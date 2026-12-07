@@ -38,9 +38,14 @@ uniform vec2 uRot;
 uniform float uAspect;
 uniform float uScale;
 uniform float uSize;
+// xy: cursor en coordenadas de este lienzo (-1..1); z: intensidad 0..1.
+uniform vec3 uPointer;
 
 varying float vAlpha;
 varying float vSignal;
+varying float vSize;
+varying float vBlur;
+varying float vPush;
 
 const float CAM = 4.2;
 const float FOCAL = 3.2;
@@ -50,22 +55,27 @@ mat3 rotX(float a) { float c = cos(a), s = sin(a); return mat3(1., 0., 0., 0., c
 
 void main() {
   // Cada partícula arranca con un pequeño desfase según su semilla: la figura
-  // se ordena como una ola, no de golpe.
+  // se ordena como una ola, no de golpe. Smootherstep: sin tirones al empezar
+  // ni al llegar.
   float t = clamp(uMorph * 1.45 - aSeed * 0.45, 0., 1.);
-  t = t * t * (3. - 2. * t);
+  t = t * t * t * (t * (t * 6. - 15.) + 10.);
 
   vec3 p = mix(aFrom, aTo, t);
 
-  // Deriva orgánica mientras la figura aún no está ordenada.
+  // Deriva orgánica: amplia mientras la figura está suelta y mínima cuando ya
+  // está formada, para que nunca quede congelada.
   float loose = 1. - t;
   p += vec3(
     sin(uTime * 0.55 + aSeed * 31.0),
     cos(uTime * 0.45 + aSeed * 17.0),
     sin(uTime * 0.5 + aSeed * 7.0)
-  ) * 0.045 * loose;
+  ) * (0.045 * loose + 0.005);
+
+  // Respiración: una onda lenta recorre la figura formada.
+  p *= 1. + 0.016 * t * sin(uTime * 1.25 + p.y * 3.1 + p.x * 1.7);
 
   // Remolino a mitad de camino: solo existe durante la transición.
-  float swirl = t * loose * 2.2;
+  float swirl = t * loose * 2.4;
   p = rotY(swirl * (aSeed - 0.5) * 2.) * p;
 
   // Entrada: todo nace de un único punto, el nexo.
@@ -77,13 +87,31 @@ void main() {
   p *= uScale;
 
   float depth = CAM - p.z;
-  gl_Position = vec4(p.x * FOCAL / uAspect, p.y * FOCAL, 0., depth);
+  vec2 ndc = vec2(p.x * FOCAL / uAspect, p.y * FOCAL) / depth;
+
+  // Cursor: aparta las partículas cercanas en pantalla, con caída suave.
+  vec2 dd = (ndc - uPointer.xy) * vec2(uAspect, 1.);
+  float dist = length(dd);
+  float push = uPointer.z * smoothstep(0.45, 0.0, dist);
+  vec2 dir = dist > 0.0001 ? dd / dist : vec2(0.);
+  ndc += dir / vec2(uAspect, 1.) * push * 0.13;
+  vPush = push;
+
+  gl_Position = vec4(ndc, 0., 1.);
+
+  // Desenfoque de cámara: lo que se aleja del plano focal crece y se suaviza.
+  vBlur = smoothstep(0.35, 1.5, abs(depth - CAM));
 
   vSignal = step(0.955, aSeed);
-  gl_PointSize = uSize * (CAM / depth) * (1. + vSignal * 0.7);
+  float twinkle = 0.7 + 0.3 * sin(uTime * 2.3 + aSeed * 80.0);
+  float sz = uSize * (CAM / depth) * (1. + vBlur * 0.9);
+  sz *= 1. + vSignal * 1.7 * twinkle;
+  sz *= 1. + push * 0.7;
+  gl_PointSize = sz;
+  vSize = sz;
 
   // Niebla: lo lejano se aclara, lo cercano pesa más.
-  vAlpha = clamp(1.15 - (depth - (CAM - 1.4)) / 2.8, 0.18, 1.) * intro;
+  vAlpha = clamp(1.15 - (depth - (CAM - 1.4)) / 2.8, 0.18, 1.) * intro * (1. - vBlur * 0.4);
 }
 `;
 
@@ -93,14 +121,29 @@ uniform vec3 uInk;
 uniform vec3 uSignalColor;
 varying float vAlpha;
 varying float vSignal;
+varying float vSize;
+varying float vBlur;
+varying float vPush;
 
 void main() {
   vec2 c = gl_PointCoord - 0.5;
   float d = length(c);
   if (d > 0.5) discard;
-  float edge = smoothstep(0.5, 0.32, d);
-  vec3 color = mix(uInk, uSignalColor, vSignal);
-  gl_FragColor = vec4(color, edge * vAlpha * mix(0.78, 1., vSignal));
+
+  // Borde de un píxel exacto según el tamaño real del punto: círculos nítidos
+  // a cualquier escala. Con desenfoque el borde se abre.
+  float aa = 1.0 / max(vSize, 1.0);
+  float soft = mix(aa * 1.2, 0.34, vBlur);
+  float tinta = 1. - smoothstep(0.5 - soft, 0.5, d);
+
+  // Los puntos de señal: núcleo nítido y halo.
+  float nucleo = 1. - smoothstep(0.2 - aa, 0.2 + aa, d);
+  float halo = exp(-d * d * 26.) * 0.5;
+  float senal = max(nucleo, halo);
+
+  float a = mix(tinta * 0.8, senal, vSignal);
+  vec3 color = mix(uInk, uSignalColor, max(vSignal, vPush * 0.9));
+  gl_FragColor = vec4(color, a * vAlpha);
 }
 `;
 
@@ -134,6 +177,7 @@ export default function ParticleField({
   tilt = -0.42,
   spin = 0.11,
   intro = true,
+  swing = false,
   className = "",
   label,
 }: {
@@ -153,6 +197,11 @@ export default function ParticleField({
   spin?: number;
   /** Si la figura nace de un punto al montar. */
   intro?: boolean;
+  /**
+   * Balanceo en vez de giro completo: para figuras que se leen de frente
+   * (prisma, gráficos) y no deben quedar de canto.
+   */
+  swing?: boolean;
   className?: string;
   /** Descripción para lectores de pantalla. Sin ella el lienzo es decorativo. */
   label?: string;
@@ -171,14 +220,15 @@ export default function ParticleField({
       alpha: true,
       antialias: false,
       premultipliedAlpha: false,
-      powerPreference: "low-power",
+      powerPreference: "default",
     });
     if (!gl) return;
 
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const finePointer = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
     const small = window.innerWidth < 640;
-    const n = Math.round(count * (small ? 0.55 : 1));
+    // Más densidad en escritorio: es lo que da el aspecto de alta definición.
+    const n = Math.round(count * (small ? 0.6 : 1.35));
 
     // --- Programa -----------------------------------------------------------
     const vs = compile(gl, gl.VERTEX_SHADER, VERT);
@@ -227,6 +277,7 @@ export default function ParticleField({
     const uAspect = u("uAspect");
     const uScale = u("uScale");
     const uSize = u("uSize");
+    const uPointer = u("uPointer");
 
     // Los colores salen de los tokens del tema, leídos en el propio lienzo:
     // dentro de una sección `.invertido` las partículas pasan a ser claras.
@@ -241,7 +292,9 @@ export default function ParticleField({
     gl.clearColor(0, 0, 0, 0);
 
     // --- Estado -------------------------------------------------------------
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    // Supermuestreo: en pantallas 1x se dibuja a 1,5x y el navegador reduce,
+    // lo que suaviza los bordes; en retina se llega hasta 2,5x.
+    const dpr = Math.min(Math.max(window.devicePixelRatio || 1, 1.5), 2.5);
     let aspect = 1;
     let morph = mode === "static" || !initialTo ? 1 : 0;
     let morphStart = -1;
@@ -254,6 +307,16 @@ export default function ParticleField({
     let pointerY = 0;
     let smoothX = 0;
     let smoothY = 0;
+    // Cursor sobre el propio lienzo, para apartar partículas.
+    let localX = 0;
+    let localY = 0;
+    let localOn = 0;
+    let curX = 0;
+    let curY = 0;
+    let curOn = 0;
+    // En modo scroll el avance se persigue con amortiguación en vez de saltar.
+    let scrollTarget = 0;
+    let lastP = -1;
     let visible = false;
     let raf = 0;
     let disposed = false;
@@ -283,8 +346,17 @@ export default function ParticleField({
       const rect = track.getBoundingClientRect();
       const range = rect.height - window.innerHeight;
       const p = range > 0 ? Math.min(1, Math.max(0, -rect.top / range)) : 0;
+      scrollTarget = p;
+      if (reduced || !raf) {
+        writeP(p);
+        morph = Math.min(1, p * 1.35);
+      }
+    };
+
+    const writeP = (p: number) => {
+      if (!track || Math.abs(p - lastP) < 0.0002) return;
+      lastP = p;
       track.style.setProperty("--p", p.toFixed(4));
-      morph = Math.min(1, p * 1.35);
     };
 
     const draw = () => {
@@ -293,6 +365,7 @@ export default function ParticleField({
       gl.uniform1f(uIntro, introValue);
       gl.uniform1f(uTime, time);
       gl.uniform2f(uRot, yaw + smoothX * 0.55, tilt + smoothY * 0.3);
+      gl.uniform3f(uPointer, curX, curY, curOn);
       gl.drawArrays(gl.POINTS, 0, n);
     };
 
@@ -302,7 +375,7 @@ export default function ParticleField({
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
       time += dt;
-      yaw += dt * spin;
+      yaw = swing ? Math.sin(time * spin * 2.4) * 0.6 : yaw + dt * spin;
 
       if (introValue < 1) introValue = Math.min(1, introValue + dt / 1.9);
       // `controlled` también se ordena al entrar en pantalla la primera vez;
@@ -311,10 +384,20 @@ export default function ParticleField({
         morph = Math.min(1, (now - revealStart) / 2400);
       }
       if (mode === "controlled" && morphStart >= 0) {
-        morph = Math.min(1, (now - morphStart) / 1500);
+        morph = Math.min(1, (now - morphStart) / 1700);
       }
-      smoothX += (pointerX - smoothX) * 0.05;
-      smoothY += (pointerY - smoothY) * 0.05;
+      // Amortiguación independiente de los FPS: igual de suave a 60 que a 144 Hz.
+      const k = (rate: number) => 1 - Math.exp(-dt * rate);
+      smoothX += (pointerX - smoothX) * k(3);
+      smoothY += (pointerY - smoothY) * k(3);
+      curX += (localX - curX) * k(9);
+      curY += (localY - curY) * k(9);
+      curOn += (localOn - curOn) * k(5);
+      if (track) {
+        const p = lastP < 0 ? scrollTarget : lastP + (scrollTarget - lastP) * k(7);
+        writeP(p);
+        morph = Math.min(1, Math.max(lastP, 0) * 1.35);
+      }
 
       draw();
       if (visible && !document.hidden) raf = requestAnimationFrame(frame);
@@ -363,6 +446,20 @@ export default function ParticleField({
     const onPointer = (e: PointerEvent) => {
       pointerX = e.clientX / window.innerWidth - 0.5;
       pointerY = e.clientY / window.innerHeight - 0.5;
+      const r = canvas.getBoundingClientRect();
+      const x = ((e.clientX - r.left) / r.width) * 2 - 1;
+      const y = -(((e.clientY - r.top) / r.height) * 2 - 1);
+      const dentro = Math.abs(x) <= 1.1 && Math.abs(y) <= 1.1;
+      if (dentro) {
+        // Al entrar, el cursor aparece donde está: sin barrido desde el centro.
+        if (localOn === 0 && curOn < 0.02) {
+          curX = x;
+          curY = y;
+        }
+        localX = x;
+        localY = y;
+      }
+      localOn = dentro ? 1 : 0;
     };
     if (finePointer && !reduced) {
       window.addEventListener("pointermove", onPointer, { passive: true });
@@ -427,7 +524,7 @@ export default function ParticleField({
     };
     // `to` queda fuera a propósito en modo `controlled`: ver `toRef`.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [from, mode === "controlled" ? null : to, mode, count, scale, size, tilt, spin, intro]);
+  }, [from, mode === "controlled" ? null : to, mode, count, scale, size, tilt, spin, intro, swing]);
 
   useEffect(() => {
     if (mode !== "controlled" || !to) return;

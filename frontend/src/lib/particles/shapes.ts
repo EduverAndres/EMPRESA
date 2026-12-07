@@ -23,7 +23,15 @@ export type ShapeName =
   | "telefono"
   | "toro"
   | "anillos"
-  | "casa";
+  | "casa"
+  // Inteligencia artificial: figuras de función, a propósito lejos de la
+  // «red neuronal» de nodos y conexiones que usa todo el mundo.
+  | "ondas"
+  | "capas"
+  | "prisma"
+  | "tendencia"
+  | "embudo"
+  | "nudo";
 
 type Vec3 = [number, number, number];
 
@@ -315,6 +323,181 @@ const builders: Record<ShapeName, (count: number, rand: () => number) => Float32
       circle([0, 0, 0], 0.22, Y, Z),
       segment([0, -1.15, 0], [0, 1.15, 0]),
     ];
+    return sample(paths, count, rand);
+  },
+
+  /**
+   * Asistentes: ondas concéntricas sobre una superficie, como la huella de
+   * una voz. Cada anillo sube o baja según una onda amortiguada.
+   */
+  ondas(count, rand) {
+    const paths: Path[] = [];
+    const rings = 16;
+    for (let i = 0; i < rings; i++) {
+      const r = 0.08 + (i / (rings - 1)) * 1.22;
+      const y = 0.34 * Math.cos(r * 7.2) * Math.exp(-r * 1.1) - 0.05;
+      paths.push(circle([0, y, 0], r, X, Z));
+    }
+    // Eje de la fuente: de dónde sale la voz.
+    paths.push(segment([0, -0.55, 0], [0, 0.75, 0]));
+    return sample(paths, count, rand);
+  },
+
+  /**
+   * Documentos que se leen solos: hojas apiladas en cascada, con renglones;
+   * la de arriba ya convertida en una tabla de campos.
+   */
+  capas(count, rand) {
+    const paths: Path[] = [];
+    const W = 1.1;
+    const D = 1.4;
+    // Rectángulo horizontal (plano XZ) a la altura y.
+    const hoja = (cx: number, y: number, cz: number) => {
+      const x0 = cx - W / 2, x1 = cx + W / 2, z0 = cz - D / 2, z1 = cz + D / 2;
+      return [
+        segment([x0, y, z0], [x1, y, z0]),
+        segment([x1, y, z0], [x1, y, z1]),
+        segment([x1, y, z1], [x0, y, z1]),
+        segment([x0, y, z1], [x0, y, z0]),
+      ];
+    };
+    const n = 5;
+    for (let i = 0; i < n; i++) {
+      const y = -0.56 + i * 0.28;
+      const cx = -0.28 + i * 0.14;
+      const cz = 0.16 - i * 0.08;
+      paths.push(...hoja(cx, y, cz));
+      if (i < n - 1) {
+        // Renglones de texto de distinto largo.
+        for (let l = 0; l < 6; l++) {
+          const z = cz - D / 2 + 0.24 + l * 0.18;
+          const largo = W * (0.45 + 0.4 * Math.abs(Math.sin(i * 2.1 + l * 1.7)));
+          paths.push(segment([cx - W / 2 + 0.16, y, z], [cx - W / 2 + 0.16 + largo, y, z]));
+        }
+      } else {
+        // Última hoja: los datos ya extraídos, en filas y columnas.
+        for (let l = 1; l < 5; l++) {
+          const z = cz - D / 2 + l * (D / 5);
+          paths.push(segment([cx - W / 2, y, z], [cx + W / 2, y, z]));
+        }
+        paths.push(segment([cx - W / 2 + W * 0.38, y, cz - D / 2], [cx - W / 2 + W * 0.38, y, cz + D / 2]));
+      }
+    }
+    return sample(paths, count, rand);
+  },
+
+  /**
+   * Búsqueda en tu propia información: un haz de preguntas entra en un prisma
+   * y sale abierto en respuestas, cada una por su camino. De frente se lee
+   * como un prisma de óptica.
+   */
+  prisma(count, rand) {
+    const paths: Path[] = [];
+    const h = 0.42; // medio fondo del prisma
+    const tri: Vec3[] = [
+      [-0.62, -0.5, 0],
+      [0.62, -0.5, 0],
+      [0, 0.62, 0],
+    ];
+    for (let i = 0; i < 3; i++) {
+      const a = tri[i];
+      const b = tri[(i + 1) % 3];
+      paths.push(segment([a[0], a[1], -h], [b[0], b[1], -h]));
+      paths.push(segment([a[0], a[1], h], [b[0], b[1], h]));
+      paths.push(segment([a[0], a[1], -h], [a[0], a[1], h]));
+    }
+    // Haz de entrada: varias preguntas que convergen en un punto de la cara.
+    const entrada: Vec3 = [-0.33, 0.06, 0];
+    for (let k = 0; k < 5; k++) {
+      paths.push(segment([-1.55, -0.32 + k * 0.05, (k - 2) * 0.1], entrada));
+    }
+    // Abanico de salida: respuestas que se separan.
+    const salida: Vec3 = [0.33, 0.06, 0];
+    for (let k = 0; k < 7; k++) {
+      const ang = -0.62 + k * 0.17;
+      paths.push(
+        segment(salida, [0.33 + Math.cos(ang) * 1.25, 0.06 + Math.sin(ang) * 1.25, (k - 3) * 0.08])
+      );
+    }
+    return sample(paths, count, rand);
+  },
+
+  /**
+   * Predicción: una serie en cinta (lo que ya pasó) que continúa en un abanico
+   * punteado de escenarios (lo que viene), sobre una línea base.
+   */
+  tendencia(count, rand) {
+    const paths: Path[] = [];
+    const f = (x: number) => -0.42 + 0.3 * (x + 1.3) + 0.17 * Math.sin(x * 4.6) + 0.05 * Math.sin(x * 12);
+    const x0 = -1.3;
+    const xHoy = 0.3;
+    const steps = 60;
+    const prof = 0.28;
+    // Historia: dos curvas paralelas y travesaños, como una cinta.
+    for (let i = 0; i < steps; i++) {
+      const a = x0 + ((xHoy - x0) * i) / steps;
+      const b = x0 + ((xHoy - x0) * (i + 1)) / steps;
+      for (const z of [-prof, prof]) paths.push(segment([a, f(a), z], [b, f(b), z]));
+      if (i % 2 === 0) paths.push(segment([a, f(a), -prof], [a, f(a), prof]));
+    }
+    // Pronóstico: centro y bandas que se abren, en tramos cortos (punteado).
+    const yHoy = f(xHoy);
+    const pendiente = (f(xHoy) - f(xHoy - 0.25)) / 0.25;
+    for (let i = 0; i < 22; i++) {
+      const a = xHoy + i * 0.046;
+      const b = a + 0.026;
+      for (const banda of [-1, -0.5, 0, 0.5, 1]) {
+        const y = (x: number) => yHoy + pendiente * 0.5 * (x - xHoy) + banda * 0.6 * (x - xHoy);
+        paths.push(segment([a, y(a), 0], [b, y(b), 0]));
+      }
+    }
+    // Línea base.
+    paths.push(segment([x0, -0.95, 0], [1.35, -0.95, 0]));
+    return sample(paths, count, rand, 0.005);
+  },
+
+  /**
+   * Automatización  /**
+   * Automatización: un remolino que recibe tareas sueltas por arriba y las
+   * entrega ordenadas por abajo, una detrás de otra.
+   */
+  embudo(count, rand) {
+    const paths: Path[] = [];
+    const vueltas = 7;
+    const seg = 220;
+    const yTop = 0.95;
+    const yBot = -0.2;
+    for (let i = 0; i < seg; i++) {
+      const at = (t: number): Vec3 => {
+        const r = 1.2 * Math.pow(1 - t, 1.6) + 0.1;
+        const a = t * vueltas * Math.PI * 2;
+        return [Math.cos(a) * r, yTop + (yBot - yTop) * t, Math.sin(a) * r];
+      };
+      paths.push(segment(at(i / seg), at((i + 1) / seg)));
+    }
+    // Salida: cubos pequeños en fila, cada vez más alejados.
+    for (let k = 0; k < 4; k++) {
+      paths.push(...boxEdges([0, -0.42 - k * 0.24, 0], 0.16, 0.16, 0.16));
+    }
+    return sample(paths, count, rand);
+  },
+
+  /**
+   * Trabajo junto a la IA: un nudo de trébol de tres hebras paralelas. Una
+   * sola pieza continua, sin principio ni fin, en la que no se distingue qué
+   * hebra empezó el trazo.
+   */
+  nudo(count, rand) {
+    const paths: Path[] = [];
+    const seg = 260;
+    for (const off of [-0.11, 0, 0.11]) {
+      const at = (t: number): Vec3 => {
+        const a = t * Math.PI * 2;
+        const r = 0.62 + (0.3 + off) * Math.cos(3 * a);
+        return [r * Math.cos(2 * a), (0.3 + off) * Math.sin(3 * a) * 1.4, r * Math.sin(2 * a)];
+      };
+      for (let i = 0; i < seg; i++) paths.push(segment(at(i / seg), at((i + 1) / seg)));
+    }
     return sample(paths, count, rand);
   },
 };
