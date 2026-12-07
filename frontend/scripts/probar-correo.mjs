@@ -26,6 +26,10 @@ const marca = new Date().toISOString().replace("T", " ").slice(0, 19);
 const ok = (t) => console.log(`  ✔ ${t}`);
 const mal = (t) => console.log(`  ✖ ${t}`);
 let fallos = 0;
+const falla = (t) => {
+  mal(t);
+  fallos++;
+};
 
 console.log(`\nProbando el envío de correos en ${base}\n`);
 
@@ -37,10 +41,11 @@ try {
   const h = await res.json();
   const c = h.correo ?? {};
   destinatario = c.destinatario ?? destinatario;
-  c.configurado ? ok("RESEND_API_KEY está definida") : (mal("Falta RESEND_API_KEY"), fallos++);
+  if (c.configurado) ok("RESEND_API_KEY está definida");
+  else falla("Falta RESEND_API_KEY");
   if (c.configurado) {
     if (c.claveValida === true) ok(`La clave es válida (alcance: ${c.alcanceDeLaClave})`);
-    else if (c.claveValida === false) (mal("Resend rechaza la clave"), fallos++);
+    else if (c.claveValida === false) falla("Resend rechaza la clave");
     else mal(`No se pudo comprobar la clave${c.aviso ? `: ${c.aviso}` : ""}`);
   }
   console.log(`    Remitente:    ${c.remitente}`);
@@ -52,8 +57,7 @@ try {
   }
   for (const p of h.problemas ?? []) console.log(`    ⚠ ${p}`);
 } catch (err) {
-  mal(`No se pudo consultar /api/health: ${err.message}`);
-  fallos++;
+  falla(`No se pudo consultar /api/health: ${err.message}`);
 }
 
 // 2. Formulario
@@ -71,10 +75,9 @@ try {
   });
   const j = await res.json().catch(() => ({}));
   if (res.ok && j.ok) ok(`Aceptado (HTTP ${res.status})`);
-  else (mal(`Falló (HTTP ${res.status}): ${j.error ?? "sin detalle"}`), fallos++);
+  else falla(`Falló (HTTP ${res.status}): ${j.error ?? "sin detalle"}`);
 } catch (err) {
-  mal(`No se pudo enviar: ${err.message}`);
-  fallos++;
+  falla(`No se pudo enviar: ${err.message}`);
 }
 
 // 3. Chat
@@ -94,10 +97,9 @@ try {
   });
   const texto = await res.text();
   if (res.ok) ok(`El chat respondió (HTTP ${res.status}) y el aviso se envía en segundo plano`);
-  else (mal(`El chat falló (HTTP ${res.status}): ${texto.slice(0, 160)}`), fallos++);
+  else falla(`El chat falló (HTTP ${res.status}): ${texto.slice(0, 160)}`);
 } catch (err) {
-  mal(`No se pudo usar el chat: ${err.message}`);
-  fallos++;
+  falla(`No se pudo usar el chat: ${err.message}`);
 }
 
 console.log(`
