@@ -68,7 +68,7 @@ export default function ContactForm() {
       const res = await fetch("/api/contact", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...values, company: raw.company ?? "" }),
+        body: JSON.stringify({ ...values, nx_verif: raw.nx_verif ?? "" }),
       });
       const result = await res.json().catch(() => ({}));
 
@@ -130,12 +130,17 @@ export default function ContactForm() {
 
   return (
     <form onSubmit={handleSubmit} noValidate className="text-left">
-      {/* Trampa para bots: una persona nunca ve ni rellena este campo. */}
+      {/* Trampa para bots: una persona nunca ve ni rellena este campo.
+          El nombre no debe parecer un dato personal ("company", "website"...):
+          Chrome y Edge autocompletan esos campos aunque estén ocultos y el
+          mensaje real se descartaría como spam. */}
       <input
         type="text"
-        name="company"
+        name="nx_verif"
         tabIndex={-1}
         autoComplete="off"
+        data-1p-ignore
+        data-lpignore="true"
         aria-hidden="true"
         className="pointer-events-none absolute left-[-9999px] h-0 w-0 opacity-0"
       />
