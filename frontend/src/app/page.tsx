@@ -1,12 +1,18 @@
 import Navbar from "@/components/Navbar";
 import Hero from "@/components/Hero";
 import Pillars from "@/components/Pillars";
-import Process from "@/components/Process";
 import Services from "@/components/Services";
+import Producto from "@/components/Producto";
+import Process from "@/components/Process";
 import TechStack from "@/components/TechStack";
 import CTA from "@/components/CTA";
 import Footer from "@/components/Footer";
 
+/**
+ * Recorrido de la home: qué hacemos (disciplinas, servicios), prueba de que
+ * funciona (productos propios, única sección en tinta), cómo trabajamos y con
+ * qué, y el cierre.
+ */
 export default function Home() {
   return (
     <>
@@ -14,8 +20,9 @@ export default function Home() {
       <main className="flex-1">
         <Hero />
         <Pillars />
-        <Process />
         <Services />
+        <Producto />
+        <Process />
         <TechStack />
         <CTA />
       </main>

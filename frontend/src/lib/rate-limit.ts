@@ -2,7 +2,7 @@
  * Límite de peticiones por IP, en memoria.
  *
  * Suficiente para lo que protege aquí: evitar que un script agote la cuota
- * gratuita de Gemini o llene el buzón de contacto desde una sola máquina.
+ * de la API de IA o llene el buzón de contacto desde una sola máquina.
  *
  * Al ser en memoria, el contador vive por instancia de función: si Vercel
  * levanta varias en paralelo, el límite efectivo se multiplica por el número

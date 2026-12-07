@@ -1,23 +1,23 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Space_Grotesk } from "next/font/google";
+import { Funnel_Display, Funnel_Sans } from "next/font/google";
 import { siteConfig } from "@/lib/site-config";
 import { services } from "@/lib/services";
 import SiteBackground from "@/components/SiteBackground";
 import ChatWidget from "@/components/ChatWidget";
 import "./globals.css";
 
-// Dos familias en vez de tres: se eliminó Geist Mono, que solo se usaba para
-// dos etiquetas decorativas y obligaba a descargar un archivo de fuente entero.
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+// Una sola superfamilia en dos cortes: Funnel Sans para leer y Funnel Display
+// para los titulares. Comparten esqueleto, así que el contraste entre ellas es
+// de tamaño y peso, no de estilo. Las dos son variables: un archivo por familia.
+const funnelSans = Funnel_Sans({
+  variable: "--font-funnel-sans",
   subsets: ["latin"],
   display: "swap",
 });
 
-const spaceGrotesk = Space_Grotesk({
-  variable: "--font-space-grotesk",
+const funnelDisplay = Funnel_Display({
+  variable: "--font-funnel-display",
   subsets: ["latin"],
-  weight: ["500", "600", "700"],
   display: "swap",
 });
 
@@ -80,8 +80,8 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#060910",
-  colorScheme: "dark",
+  themeColor: "#e7e9ec",
+  colorScheme: "light",
 };
 
 /**
@@ -133,9 +133,9 @@ export default function RootLayout({
   return (
     <html
       lang="es"
-      className={`${geistSans.variable} ${spaceGrotesk.variable} h-full antialiased`}
+      className={`${funnelSans.variable} ${funnelDisplay.variable} h-full antialiased`}
     >
-      <body className="min-h-full bg-ink-950">
+      <body className="min-h-full bg-paper">
         {/* El "<" se escapa a su equivalente unicode: JSON.stringify no lo
             hace, y un "<" dentro del JSON cerraría el <script> antes de
             tiempo si algún día un campo llegara a contener HTML. */}
@@ -149,7 +149,7 @@ export default function RootLayout({
         {/* Salto directo al contenido para quien navega con teclado o lector de pantalla */}
         <a
           href="#inicio"
-          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-full focus:bg-brand-600 focus:px-5 focus:py-2.5 focus:text-sm focus:font-semibold focus:text-white"
+          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded focus:bg-fg focus:px-5 focus:py-2.5 focus:text-sm focus:font-medium focus:text-paper-raised"
         >
           Saltar al contenido
         </a>

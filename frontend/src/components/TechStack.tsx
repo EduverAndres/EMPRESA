@@ -2,72 +2,55 @@ import Reveal from "./Reveal";
 import SectionHeading from "./SectionHeading";
 
 /**
- * Solo tecnologías verificables en este repositorio: `package.json`, la
- * configuración y el código de las rutas de API. Nada aspiracional — si no se
- * usa aquí, no aparece.
+ * Solo tecnologías verificables en este repositorio (`package.json`, la
+ * configuración y las rutas de API), cada una con el papel que cumple aquí.
+ * Nada aspiracional: si no se usa en este sitio, no aparece.
  */
-const rowA = ["Next.js", "React", "TypeScript", "Tailwind CSS"];
-const rowB = ["Node.js", "Vercel", "Resend", "Google Gemini"];
+const stack = [
+  { nombre: "Next.js", papel: "Páginas, rutas de API y metadatos" },
+  { nombre: "React", papel: "Interfaz construida por componentes" },
+  { nombre: "TypeScript", papel: "Tipado de todo el código" },
+  { nombre: "Tailwind CSS", papel: "Sistema de estilos y diseño" },
+  { nombre: "Node.js", papel: "Servidor de las rutas de API" },
+  { nombre: "Vercel", papel: "Despliegue y alojamiento" },
+  { nombre: "Resend", papel: "Correos del formulario de contacto" },
+  { nombre: "NVIDIA Nemotron", papel: "Modelo del asistente de chat" },
+];
 
 /**
- * Copias de la lista dentro de la cinta.
- *
- * Los nombres de tecnología son mucho más cortos que las frases genéricas que
- * había antes, así que dos copias ya no cubren una pantalla ancha y se abriría
- * un hueco al final del bucle. El desplazamiento del keyframe sigue siendo
- * -50 %, que sigue cayendo en un punto idéntico mientras el número de copias
- * sea par.
+ * Matriz de capacidades: celdas separadas por líneas de un píxel, sin cajas.
+ * Es la pausa entre el producto y el cierre, así que el título va en el nivel
+ * de apoyo.
  */
-const REPEATS = 8;
-
-function Row({ items, direction }: { items: string[]; direction: "left" | "right" }) {
-  const loop = Array.from({ length: REPEATS }, () => items).flat();
-  return (
-    <div className="marquee-row marquee-fade overflow-hidden" aria-hidden>
-      <div
-        className={`marquee-track ${
-          direction === "left" ? "animate-marquee-left" : "animate-marquee-right"
-        }`}
-      >
-        {loop.map((item, i) => (
-          <span
-            key={`${item}-${i}`}
-            className="surface flex-none rounded-full px-5 py-2.5 text-sm font-medium text-fg-muted"
-          >
-            {item}
-          </span>
-        ))}
-      </div>
-    </div>
-  );
-}
-
 export default function TechStack() {
   return (
-    // Única sección que recupera el centro, y en el nivel tipográfico más bajo
-    // de la página: después de la densidad de Services hace falta una zona de
-    // respiro antes del cierre. Sin párrafo de entrada, a propósito.
-    <section className="relative py-20">
-      <div className="mx-auto max-w-6xl px-5 sm:px-8">
+    <section className="relative pt-24 pb-16 sm:pt-36 sm:pb-20">
+      <div className="contenedor">
         <SectionHeading
           size="apoyo"
           kicker="Capacidades"
           title="Elegimos la herramienta correcta, no la única que sabemos usar"
+          description="Con estas está hecho este mismo sitio."
         />
+
+        <Reveal delay={80} className="mt-14 sm:mt-20 lg:ml-[calc(25%+0.5rem)]">
+          <ul className="grid grid-cols-2 gap-px overflow-hidden rounded-sm bg-line ring-1 ring-line md:grid-cols-4">
+            {stack.map((t) => (
+              <li
+                key={t.nombre}
+                className="group relative bg-paper p-5 transition-colors duration-500 hover:bg-paper-raised sm:p-6"
+              >
+                <span className="font-display block text-xl text-fg sm:text-2xl">{t.nombre}</span>
+                <span className="mt-6 block text-sm leading-snug text-fg-muted sm:mt-10">{t.papel}</span>
+                <span
+                  aria-hidden
+                  className="absolute top-0 left-0 h-px w-full origin-left scale-x-0 bg-signal transition-transform duration-700 ease-out-expo group-hover:scale-x-100"
+                />
+              </li>
+            ))}
+          </ul>
+        </Reveal>
       </div>
-
-      <Reveal delay={100} className="mt-12 flex flex-col gap-3">
-        <Row items={rowA} direction="left" />
-        <Row items={rowB} direction="right" />
-      </Reveal>
-
-      {/* Las marquesinas son decorativas y duplican su contenido; esta lista da
-          el mismo contenido, una sola vez, a lectores de pantalla y buscadores. */}
-      <ul className="sr-only">
-        {[...rowA, ...rowB].map((item) => (
-          <li key={item}>{item}</li>
-        ))}
-      </ul>
     </section>
   );
 }
