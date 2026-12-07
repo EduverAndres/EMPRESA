@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { Resend } from "resend";
 import { rateLimit } from "@/lib/rate-limit";
 import { siteConfig } from "@/lib/site-config";
+import { REMITENTE_PRUEBAS, esProveedorPublico } from "@/lib/correo";
 
 export const runtime = "nodejs";
 // Siempre en vivo: si se cacheara, seguiría informando del estado que había en
@@ -73,9 +74,19 @@ export async function GET(request: Request) {
   const from = process.env.CONTACT_FROM_EMAIL?.trim() ?? "";
   const to = process.env.CONTACT_TO_EMAIL?.trim() || siteConfig.email;
 
-  const usandoRemitenteDePruebas = !from || from.includes("onboarding@resend.dev");
+  // Un remitente de Gmail, Hotmail, etc. se descarta en `lib/correo.ts`: Resend
+  // nunca permite enviar desde esos dominios.
+  const remitentePublico = !!from && esProveedorPublico(from);
+  const usandoRemitenteDePruebas =
+    !from || remitentePublico || from.includes("onboarding@resend.dev");
 
   const problemas: string[] = [];
+
+  if (remitentePublico) {
+    problemas.push(
+      `CONTACT_FROM_EMAIL es "${from}", de un proveedor público. Resend no permite enviar desde ahí, así que se ignora y se usa ${REMITENTE_PRUEBAS}. Quita esa variable o usa una dirección de un dominio propio verificado en https://resend.com/domains.`
+    );
+  }
 
   if (!nvidia) {
     problemas.push(
@@ -83,7 +94,7 @@ export async function GET(request: Request) {
     );
   }
 
-  const remitente = from || `${siteConfig.name} <onboarding@resend.dev>`;
+  const remitente = usandoRemitenteDePruebas ? REMITENTE_PRUEBAS : from;
   const prueba = resend ? await probarResend(resend, remitente) : null;
 
   if (!resend) {
@@ -125,7 +136,7 @@ export async function GET(request: Request) {
         alcanceDeLaClave: prueba?.alcance ?? null,
         dominios: prueba?.dominios ?? null,
         ...(prueba && "aviso" in prueba && prueba.aviso ? { aviso: prueba.aviso } : {}),
-        remitente: from || "NEXUS <onboarding@resend.dev> (por defecto)",
+        remitente: usandoRemitenteDePruebas ? `${REMITENTE_PRUEBAS} (de pruebas)` : from,
         destinatario: to,
         usandoRemitenteDePruebas,
       },
